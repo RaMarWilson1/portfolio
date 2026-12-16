@@ -73,8 +73,9 @@ test("public images are already-public site assets, each used once", () => {
   for (const s of srcs) assert.ok(readdirSync(new URL("../public/projects/", import.meta.url)).includes(s.split("/").pop()), s);
 });
 
-test("One More Day uses the verified public number (95+)", () => {
-  assert.equal(story.omd.stat.value, 95);
+test("One More Day uses the verified member count (90+)", () => {
+  assert.equal(story.omd.stat.value, 90);
+  assert.equal(story.omd.stat.label, "members.");
   assert.equal(story.omd.stat.suffix, "+");
   assert.doesNotMatch(publicText, /\b100 users\b/);
 });

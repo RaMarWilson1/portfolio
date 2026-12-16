@@ -66,9 +66,9 @@ export const story = {
   // Year-wide. Placed in spring: the merch store shipped in February 2026.
   omd: {
     name: "One More Day",
-    // Site → Work → One More Day (“more than 95 registered users”). Community
+    // Members (accounts excluding staff), counted December 16, 2026. Community
     // size at the time of this review, not growth during 2026.
-    stat: { value: 95, suffix: "+", label: "people." },
+    stat: { value: 90, suffix: "+", label: "members." },
     lines: [], // private (merch reflection)
     photo: null, // private (merch photo)
     shot: shot(SITE.oneMoreDay.shot, "One More Day’s homepage"),
