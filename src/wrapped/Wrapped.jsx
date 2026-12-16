@@ -10,15 +10,18 @@ import OneMoreDay from "./scenes/OneMoreDay";
 import Graduation from "./scenes/Graduation";
 import Court from "./scenes/Court";
 import Life from "./scenes/Life";
+import Next from "./scenes/Next";
 import Evolution from "./scenes/Evolution";
 import Milestone from "./scenes/Milestone";
-import Creativity from "./scenes/Creativity";
+import Poetry from "./scenes/Poetry";
+import Launch from "./scenes/Launch";
+import Spotlight from "./scenes/Spotlight";
 import Finale from "./scenes/Finale";
 import Letter from "./scenes/Letter";
 import "../portfolio/portfolio.css";
 import "./wrapped.css";
 
-// 2026 Wrapped. Native scroll drives everything: every transform is scrubbed
+// 2026 Wrapped: the year in the order it happened. Native scroll drives everything: every transform is scrubbed
 // and reversible, pins are short, nothing plays on its own. Each scene uses its
 // own technique (see the header comment in each scene). With reduced motion,
 // every scene renders its finished composition.
@@ -64,12 +67,15 @@ export default function Wrapped({ story }) {
         <Opening o={s.opening} still={still} narrow={narrow} />
         <Semester s={s.semester} still={still} drafts={d} />
         <OneMoreDay d={s.omd} still={still} drafts={d} />
-        <Graduation g={s.graduation} still={still} drafts={d} />
         <Court c={s.court} still={still} drafts={d} />
-        <Life l={s.life} still={still} drafts={d} />
+        <Graduation g={s.graduation} still={still} drafts={d} />
+        <Next n={s.next} still={still} drafts={d} />
         <Evolution e={s.evolution} still={still} drafts={d} />
         <Milestone m={s.milestones} still={still} drafts={d} />
-        <Creativity c={s.creativity} still={still} drafts={d} />
+        <Poetry v={s.poetry} still={still} drafts={d} />
+        <Life l={s.life} still={still} drafts={d} />
+        <Launch l={s.launch} still={still} drafts={d} />
+        <Spotlight c={s.spotlight} still={still} drafts={d} />
         <Finale f={s.finale} still={still} drafts={d} narrow={narrow} />
         <Letter l={s.letter} still={still} drafts={d} />
       </main>

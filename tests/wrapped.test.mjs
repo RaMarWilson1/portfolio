@@ -12,7 +12,11 @@ test("public layer never mentions material that stays private", () => {
   for (const word of ["basement", "sister", "gina", "depress", "suicid", "rejection", "screamed", "subscription", "championship", "wife", "made it", ".mp4", ".vtt", "room"]) {
     // The newsletter title “Still in the basement. Still building.” is public; nothing else may mention it.
     if (word === "basement") {
-      assert.equal(publicText.split("basement").length - 1, 1, "only the public newsletter title mentions the basement");
+      assert.equal(
+        publicText.match(/(?<![-/])basement/g)?.length, // the link slug aside
+        1,
+        "only the public newsletter title mentions the basement",
+      );
       continue;
     }
     assert.equal(publicText.includes(word), false, word);
@@ -35,21 +39,22 @@ test("no line from the private overlay appears in the public layer (when the ove
 });
 
 test("every private slot is empty in the public layer", () => {
-  assert.equal(story.semester.line, null);
+  assert.deepEqual(story.semester.lines, []);
+  assert.equal(story.semester.early, undefined);
+  assert.deepEqual(story.omd.lines, []);
   assert.equal(story.omd.photo, null);
-  assert.equal(story.omd.launched, null);
+  assert.equal(story.court, null);
   assert.equal(story.graduation.photo, null);
-  assert.equal(story.graduation.portrait, null);
-  assert.equal(story.graduation.line, null);
-  assert.equal(story.court.champion, null);
-  assert.deepEqual(story.life.photos, []);
-  assert.deepEqual(story.life.lines, []);
+  assert.deepEqual(story.next.lines, []);
+  assert.equal(story.next.photo, null);
+  assert.deepEqual(story.evolution.lines, []);
   assert.deepEqual(story.evolution.before, []);
-  assert.equal(story.evolution.origin, null);
   assert.equal(story.milestones.appStore, null);
-  assert.equal(story.creativity.growth, null);
-  assert.equal(story.creativity.excerpt, null);
-  assert.equal(story.finale.conquer, null);
+  assert.deepEqual(story.poetry.lines, []);
+  assert.deepEqual(story.life.photos, []);
+  assert.equal(story.launch, null);
+  assert.equal(story.spotlight, null);
+  assert.deepEqual(story.finale.lines, []);
   assert.equal(story.letter.letter, null);
 });
 
@@ -74,27 +79,62 @@ test("One More Day uses the verified public number (95+)", () => {
   assert.doesNotMatch(publicText, /\b100 users\b/);
 });
 
-test("the page doesn't claim the rest of December happened", () => {
-  assert.match(story.opening.asOf, /December 15, 2026/);
-  assert.doesNotMatch(publicText, /december (1[6-9]|2\d|3[01])/);
+test("no December day is claimed without a record", () => {
+  // Unverified December days are shown as the month only, and only privately.
+  assert.doesNotMatch(publicText, /december \d/);
+  assert.equal(story.opening.asOf, undefined);
 });
 
-test("poems and issues listed are real 2026 publications with dates", () => {
-  for (const p of story.creativity.poems) assert.match(p.date, /2026$/, p.title);
-  assert.equal(story.creativity.issues.length, 4);
+test("the spring archive holds only spring 2026 material", () => {
+  const sem = JSON.stringify(story.semester).toLowerCase();
+  for (const gone of ["internship", "smudge", "degrees, deeds", "currently", "openruns"]) assert.equal(sem.includes(gone), false, gone);
+  // Every dated entry is before graduation (May 13).
+  const before = { Jan: 1, Feb: 1, Mar: 1, Apr: 1, May: 1 };
+  for (const e of story.semester.entries) assert.ok(before[e.date.slice(0, 3)], e.date);
+});
+
+test("the summer is told by the three newsletters published after graduation, in order", () => {
+  assert.deepEqual(
+    story.next.issues.map((x) => x.date),
+    ["May 29", "Jul 6", "Aug 7"],
+  );
+  for (const x of story.next.issues) assert.match(x.href, /^https:\/\/betweencommits\.beehiiv\.com\/p\//);
+});
+
+test("poetry is dated to the first filmed reading, not the spring", () => {
+  assert.equal(story.poetry.title, "Smudge");
+  assert.match(story.poetry.date, /^Sept 30, 2026$/);
+  assert.equal("poems" in story.poetry, false, "not a directory of every poem");
+});
+
+test("removed content stays removed", () => {
+  for (const gone of ["three platforms", "platforms, live", "get the app", "percentage of every booking", "off the clock", "two years"]) assert.equal(publicText.includes(gone), false, gone);
 });
 
 test("mergeStory: overlay replaces per field, public layer stays untouched", () => {
-  const merged = mergeStory(story, { graduation: { line: "x" }, letter: { letter: { paragraphs: ["a"] } } });
+  const merged = mergeStory(story, {
+    graduation: { photo: "x" },
+    launch: { name: "n" },
+  });
   assert.equal(merged.hasDrafts, true);
-  assert.equal(merged.graduation.line, "x");
+  assert.equal(merged.graduation.photo, "x");
   assert.equal(merged.graduation.headline, story.graduation.headline);
-  assert.equal(story.graduation.line, null, "base object not mutated");
+  assert.equal(story.graduation.photo, null, "base object not mutated");
+  assert.deepEqual(merged.launch, { name: "n" }, "a section that is private as a whole comes from the overlay");
+  assert.equal(merged.spotlight, null);
   assert.equal(mergeStory(story, null).hasDrafts, false);
 });
 
 test("overlayStrings collects text and media, not structural keys", () => {
-  const s = overlayStrings({ story: { a: { kind: "a-long-structural-kind", text: "A private sentence here.", src: "/x/photo.webp" } } });
+  const s = overlayStrings({
+    story: {
+      a: {
+        kind: "a-long-structural-kind",
+        text: "A private sentence here.",
+        src: "/x/photo.webp",
+      },
+    },
+  });
   assert.ok(s.includes("A private sentence here."));
   assert.ok(s.includes("/x/photo.webp"));
   assert.ok(!s.includes("a-long-structural-kind"));
@@ -102,10 +142,17 @@ test("overlayStrings collects text and media, not structural keys", () => {
 
 test("the page renders every scene in story order, and nothing after the letter", () => {
   const w = read("src/wrapped/Wrapped.jsx");
-  const order = ["Opening", "Semester", "OneMoreDay", "Graduation", "Court", "Life", "Evolution", "Milestone", "Creativity", "Finale", "Letter"];
+  const order = ["Opening", "Semester", "OneMoreDay", "Court", "Graduation", "Next", "Evolution", "Milestone", "Poetry", "Life", "Launch", "Spotlight", "Finale", "Letter"];
   const pos = order.map((n) => w.indexOf("<" + n + " "));
-  assert.ok(pos.every((p) => p > 0), "every scene rendered");
-  assert.deepEqual([...pos].sort((a, b) => a - b), pos, "in order");
+  assert.ok(
+    pos.every((p) => p > 0),
+    "every scene rendered",
+  );
+  assert.deepEqual(
+    [...pos].sort((a, b) => a - b),
+    pos,
+    "in order",
+  );
   const afterLetter = w.slice(w.indexOf("<Letter ")).split("\n").slice(1, 4).join("\n");
   assert.match(afterLetter, /^\s*<\/main>/, "nothing follows the letter");
   assert.doesNotMatch(w, /credits|share/i, "no credits or share block");
@@ -116,7 +163,7 @@ test("each scene names a distinct technique", () => {
   const techniques = readdirSync(dir)
     .filter((f) => /^[A-Z].*\.jsx$/.test(f) && f !== "Img.jsx")
     .map((f) => (readFileSync(new URL(f, dir), "utf8").match(/technique: ([^\n.]+)/) || [])[1]);
-  assert.equal(techniques.length, 11);
+  assert.equal(techniques.length, 14);
   assert.ok(techniques.every(Boolean));
   assert.equal(new Set(techniques).size, techniques.length);
 });

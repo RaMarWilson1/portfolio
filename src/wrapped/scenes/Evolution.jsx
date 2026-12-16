@@ -9,7 +9,10 @@ import { draftCls } from "./core";
    a release replaces a build. Words and screens share one pinned frame. */
 export default function Evolution({ e, still, drafts }) {
   const ref = useRef(null);
-  const { scrollYProgress: p } = useScroll({ target: ref, offset: ["start start", "end end"] });
+  const { scrollYProgress: p } = useScroll({
+    target: ref,
+    offset: ["start start", "end end"],
+  });
   const hasBefore = (e.before || []).length > 0;
   // In, then out once Bontro has replaced them (on phones the new screen is shorter than the old pair).
   const inO = useTransform(p, [0, 0.14, 0.7, 0.8], [0, 1, 1, 0]);
@@ -23,8 +26,6 @@ export default function Evolution({ e, still, drafts }) {
   const edgeO = useTransform(wipe, [0, 4, 96, 100], [0, 1, 1, 0]);
   const toO = useTransform(p, [0.56, 0.7], [0, 1]);
   const toY = useTransform(p, [0.56, 0.7], [30, 0]);
-  const fO = useTransform(p, [0.76, 0.9], [0, 1]);
-  const fY = useTransform(p, [0.76, 0.9], [60, 0]);
   const [wide, tall] = [e.before?.find((f) => f.width >= f.height), e.before?.find((f) => f.height > f.width)];
   const S = (s) => (still ? undefined : s);
 
@@ -36,7 +37,6 @@ export default function Evolution({ e, still, drafts }) {
             <h2 id="w2-evo-h" className="sr-only">
               {e.from} became {e.to}
             </h2>
-            {e.origin && <p className={"w2-date light" + draftCls(drafts)}>{e.origin}</p>}
             <motion.p className="w2-evo-from" style={S({ opacity: fromO })} aria-hidden="true">
               {e.from}
               <motion.span className="w2-strike" style={still ? { scaleX: 1 } : { scaleX: strike }} />
@@ -65,33 +65,25 @@ export default function Evolution({ e, still, drafts }) {
             )}
             <motion.figure className="w2-screen after" style={S({ clipPath })}>
               <Img im={e.after} />
-              <figcaption className="w2-stamp">
-                {e.after.date} · {e.after.label}
-              </figcaption>
+              <figcaption className="w2-stamp">{e.after.date ? `${e.after.date} · ${e.after.label}` : e.after.label}</figcaption>
             </motion.figure>
             {hasBefore && !still && <motion.span className="w2-wipe-edge" style={{ left: edgeX, opacity: edgeO }} aria-hidden="true" />}
-            {e.founder && (
-              <motion.figure className={"w2-screen founder" + draftCls(drafts)} style={S({ opacity: fO, y: fY })}>
-                <Img im={e.founder} />
-              </motion.figure>
-            )}
           </div>
         </div>
       </section>
       <section className="w2-evo-out" data-scene="navy" data-id="evolution-after">
-        <div className="w2-wrap w2-evo-out-grid">
-          <p className="w2-evo-line">{e.line}</p>
-          {e.basement && <p className={"w2-voice on-dark" + draftCls(drafts)}>{e.basement}</p>}
-          <blockquote className="w2-evo-q">
-            <p>“{e.detail}”</p>
-            <footer>
-              {e.links.map((l) => (
-                <a key={l.href} className="w2-link light" href={l.href} target="_blank" rel="noopener noreferrer">
-                  {l.label} <span aria-hidden="true">↗</span>
-                </a>
+        <div className="w2-wrap">
+          {e.lines?.length > 0 ? (
+            <div className={"w2-evo-lines" + draftCls(drafts)}>
+              {e.lines.map((t) => (
+                <p key={t} className="w2-evo-line">
+                  {t}
+                </p>
               ))}
-            </footer>
-          </blockquote>
+            </div>
+          ) : (
+            <p className="w2-evo-line">{e.line}</p>
+          )}
         </div>
       </section>
     </>

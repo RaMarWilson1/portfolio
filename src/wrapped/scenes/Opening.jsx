@@ -59,7 +59,7 @@ export default function Opening({ o, still, narrow }) {
           </p>
           <motion.div style={S({ opacity: theme, y: themeY })}>
             <p className="w2-open-theme">{o.theme}</p>
-            <p className="w2-open-asof">{o.asOf}</p>
+            {o.asOf && <p className="w2-open-asof">{o.asOf}</p>}
           </motion.div>
         </div>
         <motion.p className="w2-cue" style={S({ opacity: cue })} aria-hidden="true">
