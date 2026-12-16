@@ -157,3 +157,19 @@ test("no photograph or screenshot appears twice in the public experience", () =>
   const dups = [...seen].filter(([, w]) => w.length > 1);
   assert.deepEqual(dups, []);
 });
+
+test("v2 story public layer: no private material, no video, no invented numbers", async () => {
+  const { story } = await import("../src/wrapped/2026/story.js");
+  const text = JSON.stringify(story).toLowerCase();
+  for (const word of ["basement", "sister", "gina", "depress", "suicid", "rejection", "screamed", "subscription", "championship", "wife", ".mp4", ".vtt", "room"]) {
+    assert.equal(text.includes(word), false, word);
+  }
+  assert.equal(story.graduation.photo, null, "graduation photo only comes from the private overlay");
+  assert.equal(story.milestones.appStore, null, "App Store milestone only comes from the private overlay");
+  for (const f of story.milestones.facts) assert.ok(f.source, `${f.label} cites its source`);
+});
+
+test("the prototype is only reachable when the private overlay exists", () => {
+  const page = readFileSync(new URL("../src/wrapped/2026/Page.jsx", import.meta.url), "utf8");
+  assert.match(page, /const proto = !!draft &&/);
+});

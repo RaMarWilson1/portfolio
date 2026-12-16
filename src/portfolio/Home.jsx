@@ -24,32 +24,18 @@ const ext = { target: "_blank", rel: "noopener noreferrer" };
 
 const issueLabel = (n) => `Issue ${String(n).padStart(2, "0")}`;
 
-// One role in the experience list. The first few points are always visible;
-// the rest sit behind a native <details> so the section stays scannable on a
-// phone without hiding anything from keyboard or screen-reader users.
-const VISIBLE_POINTS = 3;
-function ExpRow({ r }) {
-  const points = Array.isArray(r.points) ? r.points.filter(Boolean) : [];
-  const shown = points.slice(0, VISIBLE_POINTS);
-  const more = points.slice(VISIBLE_POINTS);
+function ExpCard({ r }) {
   return (
-    <li className="xprow">
-      <div className="xprow-when">
-        {r.period && <span className="xprow-period">{r.period}</span>}
-        {r.loc && <span className="xprow-loc">{r.loc}</span>}
+    <li className="xpcard">
+      <div className="xpcard-top">
+        <span className="xpcard-org">{r.org}</span>
+        {r.period && <span className="xpcard-period">{r.period}</span>}
       </div>
-      <div className="xprow-body">
-        <p className="xprow-org">{r.org}</p>
-        {r.role && <h3 className="xprow-role">{r.role}</h3>}
-        {r.note && <p className="xprow-note">{r.note}</p>}
-        {shown.length > 0 && <ul className="xprow-points">{shown.map((p, j) => <li key={j}>{p}</li>)}</ul>}
-        {more.length > 0 && (
-          <details className="xprow-more">
-            <summary>{more.length} more</summary>
-            <ul className="xprow-points">{more.map((p, j) => <li key={j}>{p}</li>)}</ul>
-          </details>
-        )}
-      </div>
+      {r.role && <h3 className="xpcard-role">{r.role}</h3>}
+      {r.loc && <div className="xpcard-loc">{r.loc}</div>}
+      {r.points && r.points.length > 0 && (
+        <ul className="xpcard-points">{r.points.map((p, j) => <li key={j}>{p}</li>)}</ul>
+      )}
     </li>
   );
 }
@@ -415,8 +401,8 @@ export default function Home() {
         {/* EXPERIENCE */}
         <section className="blk" id="experience"><div className="wrap">
           <div className="sec-top"><h2 className="lbl">Experience</h2><span className="rule" /><span className="r">Roles &amp; communities</span></div>
-          <ul className="xplist" aria-label="Roles">
-            {roles.map((r) => <ExpRow r={r} key={`${r.org}|${r.role}`} />)}
+          <ul className="xpgrid" aria-label="Roles">
+            {roles.map((r) => <ExpCard r={r} key={`${r.org}|${r.role}`} />)}
           </ul>
           {communities.length > 0 && (
             <div className="communities">
