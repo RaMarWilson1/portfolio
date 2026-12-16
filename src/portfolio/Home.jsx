@@ -9,12 +9,10 @@ import { trackClick } from "../lib/analytics";
 import BlobImage from "../lib/BlobImage";
 import { episodeAria, episodeLabel, inSeries } from "../lib/ncv";
 import { usePrefersReducedMotion } from "../lib/useReducedMotion";
-import { meta as year2026 } from "../wrapped/2026/story";
-// Private review overlay locally; null in every public build (vite.config.js).
-import year2026Draft from "virtual:wrapped-private/2026";
+import { meta as year2026, home as year2026Home } from "../wrapped/2026/story";
 
-// Private review build only: the graduation photograph behind the entry (null in public builds).
-const YEAR_PHOTO = year2026Draft?.home?.photo || null;
+// The graduation photograph behind the 2026 entry (approved for publication).
+const YEAR_PHOTO = year2026Home?.photo || null;
 import "./portfolio.css";
 
 // "" = same-origin (this deployment's own /api). Override with VITE_API_URL for local dev.
