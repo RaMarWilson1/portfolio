@@ -42,6 +42,7 @@ function setJsonLd(data) {
 }
 
 const PAGE_EVENTS = {
+  "/2026": "wrapped_opened",
   "/newsletter": "newsletter_opened",
   "/photography": "photography_opened",
   "/poetry": "poetry_opened",
@@ -71,7 +72,8 @@ export default function RouteMeta() {
 
     if (indexable) {
       track("$pageview", {});
-      if (PAGE_EVENTS[pathname]) track(PAGE_EVENTS[pathname], { source: "page" });
+      const page = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+      if (PAGE_EVENTS[page]) track(PAGE_EVENTS[page], { source: "page" });
     }
   }, [pathname]);
 

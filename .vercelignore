@@ -1,0 +1,2 @@
+# Owner-review drafts for year-in-review pages are never uploaded (see vite.config.js).
+src/wrapped/*/private

@@ -94,10 +94,10 @@ export const SITE = {
       loc: "Philadelphia, PA",
       period: "Jun 2024 – May 2026",
       points: [
-        "Manage a Microsoft Azure database of 19,000+ student records, ensuring accurate data handling and security protocols.",
-        "Conduct routine maintenance across university computer labs with 300+ workstations to keep them running.",
-        "Troubleshoot and resolve 20+ hardware and software issues weekly for university- and student-owned systems.",
-        "Maintain a 24-hour average ticket resolution time through efficient diagnostic and support workflows.",
+        "Managed a Microsoft Azure database of 19,000+ student records, ensuring accurate data handling and security protocols.",
+        "Conducted routine maintenance across university computer labs with 300+ workstations to keep them running.",
+        "Troubleshot and resolved 20+ hardware and software issues weekly for university- and student-owned systems.",
+        "Maintained a 24-hour average ticket resolution time through efficient diagnostic and support workflows.",
       ],
     },
     {

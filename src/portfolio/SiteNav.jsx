@@ -44,6 +44,9 @@ export default function SiteNav() {
   const [activeSection, setActiveSection] = useState(null);
   const toggleRef = useRef(null);
   const drawerRef = useRef(null);
+  const navRef = useRef(null);
+  const backdropRef = useRef(null);
+  const skipRef = useRef(null);
   const drawerId = useId();
 
   // Close the menu whenever the location changes (link click, back/forward).
@@ -80,6 +83,12 @@ export default function SiteNav() {
     document.body.style.overflow = "hidden";
     drawerRef.current?.querySelector("a,button")?.focus();
 
+    // Everything behind the drawer is inert while it's open: not focusable, not
+    // clickable, and hidden from screen readers' virtual cursor.
+    const keep = new Set([navRef.current, drawerRef.current, backdropRef.current, skipRef.current]);
+    const siblings = [...(drawerRef.current?.parentElement?.children || [])].filter((el) => !keep.has(el) && !el.inert);
+    siblings.forEach((el) => (el.inert = true));
+
     const focusables = () => [toggleRef.current, ...drawerRef.current.querySelectorAll("a[href],button")].filter(Boolean);
     const onKey = (e) => {
       if (e.key === "Escape") {
@@ -98,6 +107,7 @@ export default function SiteNav() {
     document.addEventListener("keydown", onKey);
     mq.addEventListener("change", onMq);
     return () => {
+      siblings.forEach((el) => (el.inert = false));
       document.body.style.overflow = prevOverflow;
       document.removeEventListener("keydown", onKey);
       mq.removeEventListener("change", onMq);
@@ -106,10 +116,17 @@ export default function SiteNav() {
 
   const solid = open || scrolled || !isHome;
   const close = () => setOpen(false);
+  // Dismissing without navigating (backdrop tap) returns focus to the toggle,
+  // like Escape does, instead of dropping it on <body>.
+  const dismiss = () => {
+    setOpen(false);
+    toggleRef.current?.focus();
+  };
 
   return (
     <>
       <a
+        ref={skipRef}
         className="sn-skip"
         href="#main"
         onClick={(e) => {
@@ -119,8 +136,8 @@ export default function SiteNav() {
       >
         Skip to content
       </a>
-      <nav className={"sitenav" + (solid ? " solid" : "")} aria-label="Primary">
-        <Link className="sn-brand" to="/">RA’MAR WILSON</Link>
+      <nav ref={navRef} className={"sitenav" + (solid ? " solid" : "")} aria-label="Primary">
+        <Link className="sn-brand" to="/" inert={open || undefined}>RA’MAR WILSON</Link>
         <ul className="sn-links">
           {NAV_ITEMS.map((item) => (
             <li key={item.label}>
@@ -141,7 +158,7 @@ export default function SiteNav() {
         </button>
       </nav>
 
-      <div className={"sn-backdrop" + (open ? " open" : "")} onClick={close} aria-hidden="true" />
+      <div ref={backdropRef} className={"sn-backdrop" + (open ? " open" : "")} onClick={dismiss} aria-hidden="true" />
       <div id={drawerId} ref={drawerRef} className={"sn-drawer" + (open ? " open" : "")}>
         <nav aria-label="Menu">
           <ul className="sn-dlist">

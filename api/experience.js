@@ -3,6 +3,29 @@
 
 import { allowRead } from "./_studio-auth.js";
 
+// Only well-formed entries reach the page: a bad or hand-edited blob is skipped
+// rather than rendered as an empty card. Exported for tests.
+export function toEntry(e, slug) {
+  if (!e || typeof e !== "object" || Array.isArray(e)) return null;
+  const str = (v) => (typeof v === "string" ? v : "");
+  const org = str(e.org).trim();
+  if (!org) return null;
+  return {
+    type: e.type === "community" ? "community" : "role",
+    org,
+    role: str(e.role),
+    loc: str(e.loc),
+    period: str(e.period),
+    note: str(e.note),
+    points: Array.isArray(e.points) ? e.points.filter((p) => typeof p === "string" && p.trim()) : [],
+    order: Number.isFinite(e.order) ? e.order : 0,
+    createdAt: str(e.createdAt),
+    updatedAt: str(e.updatedAt),
+    publishedAt: str(e.publishedAt),
+    slug,
+  };
+}
+
 export default async function handler(req, res) {
   if (!allowRead(req, res)) return;
   const { BLOB_READ_WRITE_TOKEN } = process.env;
@@ -22,7 +45,8 @@ export default async function handler(req, res) {
     }
 
     const listData = await listResponse.json();
-    const jsonBlobs = listData.blobs.filter(
+    const blobs = Array.isArray(listData?.blobs) ? listData.blobs : [];
+    const jsonBlobs = blobs.filter(
       (blob) => blob.pathname.endsWith(".json") && !(blob.pathname.split("/").pop() || "").startsWith("_")
     );
 
@@ -31,8 +55,8 @@ export default async function handler(req, res) {
         jsonBlobs.map(async (blob) => {
           try {
             const r = await fetch(blob.url, { signal: AbortSignal.timeout(5000) });
-            const e = await r.json();
-            return { ...e, slug: blob.pathname };
+            if (!r.ok) return null;
+            return toEntry(await r.json(), blob.pathname);
           } catch {
             return null;
           }

@@ -11,6 +11,7 @@
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/:path*" },
+    { "source": "/2026", "destination": "/2026.html" },
     { "source": "/newsletter", "destination": "/newsletter.html" },
     { "source": "/photography", "destination": "/photography.html" },
     { "source": "/poetry", "destination": "/poetry.html" },
@@ -32,7 +33,7 @@
       ]
     },
     {
-      "source": "/studio",
+      "source": "/studio/:path*",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "no-store" }

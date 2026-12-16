@@ -53,7 +53,9 @@ const Newsletter = () => {
     fetchJson("/api/posts")
       .then((data) => {
         const list = Array.isArray(data.posts) ? data.posts.filter((p) => p && p.url && p.title) : [];
-        setPosts(list);
+        // An empty-but-successful response means Beehiiv returned nothing usable;
+        // the issues still exist, so show the static list (same as the homepage).
+        setPosts(list.length ? list : FALLBACK_POSTS);
       })
       .catch(() => {
         setPosts(FALLBACK_POSTS);

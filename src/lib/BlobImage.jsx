@@ -8,9 +8,11 @@ import { OPTIMIZE, WIDTHS, isBlobPhoto, optimizedUrl } from "./images";
 // or a failed transform) the <img> falls back to the original file.
 
 export default function BlobImage({ src, widths = [384, 640, 960], sizes, quality = 70, alt, onError, ...rest }) {
-  const [failed, setFailed] = useState(false);
-  const useOptimizer = OPTIMIZE && !failed && isBlobPhoto(src);
-  const ws = widths.filter((w) => WIDTHS.includes(w));
+  // Remember *which* src failed, so a new src (e.g. the next photo in the
+  // lightbox) gets the optimizer again instead of inheriting the fallback.
+  const [failedSrc, setFailedSrc] = useState(null);
+  const ws = (widths || []).filter((w) => WIDTHS.includes(w));
+  const useOptimizer = OPTIMIZE && failedSrc !== src && isBlobPhoto(src) && ws.length > 0;
   return (
     <img
       {...rest}
@@ -19,7 +21,7 @@ export default function BlobImage({ src, widths = [384, 640, 960], sizes, qualit
       srcSet={useOptimizer ? ws.map((w) => `${optimizedUrl(src, w, quality)} ${w}w`).join(", ") : undefined}
       sizes={useOptimizer ? sizes : undefined}
       onError={(e) => {
-        if (useOptimizer) setFailed(true);
+        if (useOptimizer) setFailedSrc(src);
         else onError?.(e);
       }}
     />

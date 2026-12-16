@@ -43,7 +43,7 @@ function createToken() {
 
 function verifyToken(token) {
   const key = signingKey();
-  if (!key || typeof token !== "string") return null;
+  if (!key || typeof token !== "string" || token.length > 1024) return null;
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
   const expected = hmac(key, payload);
@@ -60,11 +60,19 @@ function verifyToken(token) {
 
 // ---- cookies ---------------------------------------------------------------
 
-function readCookie(req, name) {
-  const header = req.headers.cookie || "";
+// A malformed value (e.g. a stray "%") is treated as no cookie: decodeURIComponent
+// throws on bad percent-encoding, and that must read as "signed out", not a 500.
+export function readCookie(req, name) {
+  const header = String(req.headers?.cookie || "");
   for (const part of header.split(";")) {
     const i = part.indexOf("=");
-    if (i > -1 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+    if (i > -1 && part.slice(0, i).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(i + 1).trim());
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }
@@ -133,12 +141,14 @@ export function requireStudio(req, res, { methods, json = true } = {}) {
     res.status(401).json({ error: "Unauthorized" });
     return false;
   }
-  if (json && !String(req.headers["content-type"] || "").includes("application/json")) {
+  if (json && !isJson(req)) {
     res.status(415).json({ error: "Expected application/json" });
     return false;
   }
   return true;
 }
+
+export const isJson = (req) => String(req.headers["content-type"] || "").toLowerCase().includes("application/json");
 
 // ---- login rate limiting ---------------------------------------------------
 // Best-effort and per-instance (serverless memory is not shared), but it still
