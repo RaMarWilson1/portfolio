@@ -60,3 +60,21 @@ test("CSP still allows only self-hosted scripts and images Wrapped needs", () =>
   assert.match(csp, /img-src 'self'/);
   assert.doesNotMatch(csp, /unsafe-eval/);
 });
+
+test("trailing slashes redirect to the canonical path", () => {
+  assert.equal(vercel.trailingSlash, false);
+});
+
+test("served photos carry no metadata beyond orientation", async () => {
+  const { readdirSync } = await import("node:fs");
+  const { jpegOrientation } = await import("../src/lib/exif.js");
+  const dirs = ["public/journey", "public/portrait", "public/projects"];
+  for (const d of dirs) {
+    for (const f of readdirSync(new URL("../" + d, import.meta.url)).filter((x) => /\.jpe?g$/i.test(x))) {
+      const b = readFileSync(new URL(`../${d}/${f}`, import.meta.url));
+      assert.equal(b.includes(Buffer.from("GPS")), false, `${d}/${f} has GPS text`);
+      const hasExif = b.includes(Buffer.from("Exif\0\0"));
+      assert.ok(!hasExif || jpegOrientation(new Uint8Array(b)) !== 1, `${d}/${f} carries Exif beyond orientation`);
+    }
+  }
+});

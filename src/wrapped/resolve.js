@@ -3,6 +3,9 @@
 //
 // A year is { meta, chapters }. Each chapter is
 //   { id, part, kicker, title, lede, blocks: Block[] }
+// A block with `aside: true` is held beside the text on wide screens (the
+// chapter becomes a two-column "split"); chapters without one read as a single
+// centred column.
 // and each block is one of the types in BLOCK_TYPES below. Blocks may carry an
 // `id` (so a draft can target them) and an `order` (default: 10, 20, 30… in the
 // order written).
@@ -15,7 +18,7 @@
 // `"append"` extends that block's `items`. Everything that came from a draft is
 // marked `draft: true` so the review build can highlight it.
 
-export const BLOCK_TYPES = ["p", "quote", "fact", "figure", "reveal", "archive", "gallery", "artifact", "links", "pullline", "letter"];
+export const BLOCK_TYPES = ["p", "quote", "fact", "figure", "reveal", "archive", "gallery", "artifact", "links", "pullline", "letter", "video"];
 
 const nonEmpty = (s) => typeof s === "string" && s.trim().length > 0;
 const hasImage = (x) => x && nonEmpty(x.src) && typeof x.alt === "string";
@@ -43,6 +46,8 @@ export function isRenderable(b) {
       return Array.isArray(b.items) && b.items.some((l) => nonEmpty(l?.label) && (nonEmpty(l?.to) || nonEmpty(l?.href)));
     case "letter":
       return Array.isArray(b.paragraphs) && b.paragraphs.some(nonEmpty);
+    case "video":
+      return nonEmpty(b.src) && nonEmpty(b.title);
     default:
       return false;
   }
@@ -92,7 +97,7 @@ export function overlayStrings(draft) {
   const out = new Set();
   const walk = (v, key) => {
     if (typeof v === "string") {
-      if (key === "type" || key === "merge" || key === "id" || key === "variant" || key === "tone") return;
+      if (["type", "merge", "id", "variant", "tone", "kind", "lang"].includes(key)) return;
       if (v.trim().length >= 12 || /\.(webp|jpe?g|png|mp4)$/i.test(v)) out.add(v.trim());
     } else if (Array.isArray(v)) v.forEach((x) => walk(x, key));
     else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k);

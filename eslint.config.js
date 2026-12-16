@@ -23,7 +23,8 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       ...reactHooks.configs.recommended.rules,
-      'no-unused-vars': ['warn', { varsIgnorePattern: '^[A-Z_]', args: 'none' }],
+      // `motion` is only used as <motion.div>; core ESLint can't see JSX member usage.
+      'no-unused-vars': ['warn', { varsIgnorePattern: '^([A-Z_]|motion$)', args: 'none' }],
       'no-constant-binary-expression': 'warn',
       'react-refresh/only-export-components': [
         'warn',

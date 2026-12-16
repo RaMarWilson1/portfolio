@@ -26,6 +26,13 @@ export function isConfigured() {
   return !!process.env.ADMIN_UPLOAD_SECRET;
 }
 
+// Preview deployments run every branch's code with the production Blob token
+// and Studio password (Vercel shares those env vars with Preview). Studio is
+// therefore off on previews unless STUDIO_ON_PREVIEW=1 is set deliberately.
+export function studioDisabledHere(env = process.env) {
+  return env.VERCEL_ENV === "preview" && env.STUDIO_ON_PREVIEW !== "1";
+}
+
 // Constant-time password check (both sides are hashed first so lengths match).
 export function checkPassword(candidate) {
   const secret = process.env.ADMIN_UPLOAD_SECRET;
@@ -128,6 +135,10 @@ export function noStore(res) {
  */
 export function requireStudio(req, res, { methods, json = true } = {}) {
   noStore(res);
+  if (studioDisabledHere()) {
+    res.status(403).json({ error: "Studio is disabled on preview deployments." });
+    return false;
+  }
   if (methods && !methods.includes(req.method)) {
     res.setHeader("Allow", methods.join(", "));
     res.status(405).json({ error: "Method not allowed" });

@@ -30,6 +30,9 @@ export const SITE = {
   ],
 
   // --- images ---
+  // The homepage serves optimized versions of these: journey scenes as
+  // AVIF/WebP/JPEG via image-set() in portfolio.css, the portrait from
+  // /portrait/ramar-{700,1050}.{avif,webp,jpg}. Re-export those if you replace a photo.
   headshot: "/IMG_0905.JPG",
   journey: {
     mays: "/journey/mays.jpg",

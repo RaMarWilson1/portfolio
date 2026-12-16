@@ -10,23 +10,54 @@ import { shareMessage, shareOrCopy } from "./share";
 import "../portfolio/portfolio.css";
 import "./wrapped.css";
 
-// Renders any year built by resolveYear(): a cover, chapters grouped into the
-// title's parts, and a closing. Scroll drives depth; nothing moves by itself.
-// With prefers-reduced-motion every effect below renders as a still layout.
+// Renders any year built by resolveYear() as a short documentary: a title card,
+// three acts that each open on a location plate, chapters paced as split
+// (text beside a held photo or film) or single-column, and end credits.
+// Scroll drives every movement; nothing moves by itself or captures the scroll.
+// Two kinds of depth, on purpose:
+//   • photographs get a slow push-in inside their frame (the documentary move)
+//   • screens and objects tilt in perspective (things you could pick up)
+// With prefers-reduced-motion all of it renders as a still, readable page.
 
 const ext = { target: "_blank", rel: "noopener noreferrer" };
-
-// In-page links go through the router so RouteScroll handles them: smooth scroll
-// (unless reduced motion), then focus on the target so keyboard and
-// screen-reader users land where they asked to go.
-const HashLink = ({ id, ...rest }) => <Link to={{ hash: "#" + id }} {...rest} />;
 const pad = (n) => String(n).padStart(2, "0");
+const WIDE = new Set(["reveal", "archive", "gallery"]);
+const PART_ORDER = ["fail", "grow", "conquer"];
 
-/* ── motion primitives ─────────────────────────────────────────────── */
+// In-page links go through the router so RouteScroll handles them: smooth
+// scroll (unless reduced motion), then focus on the target.
+const HashLink = ({ id, ...rest }) => <Link to={{ hash: "#" + id }} {...rest} />;
 
-// Tilts its child back in perspective as it enters, settles flat at mid-screen,
-// and lifts slightly as it leaves: depth that tracks the reader, not a timer.
-function Depth({ children, still, axis = "x", tilt = 9, lift = 48, className = "" }) {
+/* ── image primitives ──────────────────────────────────────────────── */
+
+function Img({ it, eager = false, className, style }) {
+  return (
+    <img
+      className={className}
+      style={style}
+      src={it.src}
+      alt={it.alt}
+      width={it.width}
+      height={it.height}
+      loading={eager ? "eager" : "lazy"}
+      decoding="async"
+    />
+  );
+}
+
+// A public photograph shipped as AVIF / WebP / JPEG (e.g. the journey plates).
+function Pic({ base, alt = "" }) {
+  return (
+    <picture>
+      <source type="image/avif" srcSet={base + ".avif"} />
+      <source type="image/webp" srcSet={base + ".webp"} />
+      <img src={base + ".jpg"} alt={alt} loading="lazy" decoding="async" />
+    </picture>
+  );
+}
+
+// Objects: tilt back in perspective on the way in, settle flat mid-screen.
+function Tilt({ children, still, axis = "x", tilt = 9, lift = 48, className = "" }) {
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
   const rot = useTransform(scrollYProgress, [0, 0.42, 1], [tilt, 0, -tilt * 0.35]);
@@ -42,17 +73,23 @@ function Depth({ children, still, axis = "x", tilt = 9, lift = 48, className = "
   );
 }
 
-function Img({ it, eager = false, className }) {
+// Photographs: the frame stays put, the picture inside slowly pushes in while
+// it's on screen — the camera leaning toward the moment.
+function Photo({ it, still, push = 1, className = "" }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1.02, 1.02 + 0.12 * push]);
+  const y = useTransform(scrollYProgress, [0, 1], ["-2.5%", "2.5%"]);
   return (
-    <img
-      className={className}
-      src={it.src}
-      alt={it.alt}
-      width={it.width}
-      height={it.height}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-    />
+    <div
+      ref={ref}
+      className={"wr-photo " + className}
+      style={it.width && it.height ? { aspectRatio: `${it.width} / ${it.height}`, "--ar": it.width / it.height } : undefined}
+    >
+      <motion.div className="wr-photo-in" style={still ? undefined : { scale, y }}>
+        <Img it={it} />
+      </motion.div>
+    </div>
   );
 }
 
@@ -90,7 +127,7 @@ function Fact({ b }) {
   );
 }
 
-function LinkRow({ b, onOut }) {
+function LinkRow({ b }) {
   return (
     <ul className="wr-links">
       {b.items.map((l) => (
@@ -102,7 +139,7 @@ function LinkRow({ b, onOut }) {
               </span>
             </Link>
           ) : (
-            <a className="wr-link" href={l.href} {...ext} onClick={() => onOut?.(l.label)}>
+            <a className="wr-link" href={l.href} {...ext}>
               <span>
                 {l.label} <span aria-hidden="true">↗</span>
                 <span className="sr-only"> (opens in a new tab)</span>
@@ -120,9 +157,9 @@ function Artifact({ b, still }) {
   return (
     <a className="wr-artifact" href={b.href} {...ext}>
       {b.image && (
-        <Depth still={still} tilt={7} lift={30} className="wr-artifact-shot">
+        <Tilt still={still} tilt={7} lift={30} className="wr-artifact-shot">
           <Img it={b.image} />
-        </Depth>
+        </Tilt>
       )}
       <span className="wr-artifact-txt">
         {b.label && <span className="wr-kick">{b.label}</span>}
@@ -138,17 +175,75 @@ function Artifact({ b, still }) {
 
 function Figure({ b, still }) {
   return (
-    <figure className={"wr-figure" + (b.variant === "inline" ? " inline" : "")}>
-      <Depth still={still}>
-        <Img it={b} />
-      </Depth>
+    <figure className={"wr-figure" + (b.object ? " is-object" : "") + (b.size === "small" ? " is-small" : "")}>
+      {b.object ? (
+        <Tilt still={still}>
+          <Img it={b} />
+        </Tilt>
+      ) : (
+        <Photo it={b} still={still} />
+      )}
       {b.caption && <figcaption>{b.caption}</figcaption>}
     </figure>
   );
 }
 
-// Graduation: the photo opens from a narrow slit to the full frame as you scroll
-// through a tall (but short-for-a-phone) section. Normal scrolling throughout.
+// A film, screened on request: poster + one big play button; native controls
+// (and captions, once written) after that. Never autoplays, never preloads.
+function Video({ b }) {
+  const ref = useRef(null);
+  const [started, setStarted] = useState(false);
+  const play = () => {
+    setStarted(true);
+    track("wrapped_video_played", { muted: !!b.muted });
+    requestAnimationFrame(() => {
+      const v = ref.current;
+      if (!v) return;
+      v.focus();
+      v.play().catch(() => {});
+    });
+  };
+  const portrait = b.height > b.width;
+  return (
+    <figure className={"wr-video" + (portrait ? " is-portrait" : "")}>
+      <div className="wr-video-frame" style={{ aspectRatio: `${b.width} / ${b.height}` }}>
+        <video
+          ref={ref}
+          src={b.src}
+          poster={b.poster}
+          preload="none"
+          playsInline
+          controls={started}
+          muted={b.muted || undefined}
+          loop={b.loop || undefined}
+          width={b.width}
+          height={b.height}
+          aria-label={b.title}
+          tabIndex={started ? 0 : -1}
+        >
+          {b.captions && b.captionsDone && <track kind="captions" srcLang="en" label="English" src={b.captions} default />}
+        </video>
+        {!started && (
+          <button type="button" className="wr-play" onClick={play}>
+            <span className="wr-play-i" aria-hidden="true" />
+            <span className="wr-play-t">
+              Play <span className="sr-only">“{b.title}”</span>
+              {b.duration && <span className="wr-play-d"> · {b.duration}</span>}
+              {b.muted && <span className="wr-play-d"> · no sound</span>}
+            </span>
+          </button>
+        )}
+      </div>
+      <figcaption>
+        {b.title}
+        {b.captions && !b.captionsDone && <span className="wr-video-cc"> · captions in progress</span>}
+      </figcaption>
+    </figure>
+  );
+}
+
+// Graduation: the frame opens from a narrow arch to the full photograph as you
+// scroll through a tall section. Normal scrolling throughout.
 function Reveal({ b, still }) {
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
@@ -174,15 +269,7 @@ function Reveal({ b, still }) {
     <figure className="wr-reveal" ref={ref}>
       <div className="wr-reveal-stage">
         <motion.div className="wr-reveal-frame" style={{ clipPath }}>
-          <motion.img
-            src={b.src}
-            alt={b.alt}
-            width={b.width}
-            height={b.height}
-            loading="lazy"
-            decoding="async"
-            style={{ scale }}
-          />
+          <motion.img src={b.src} alt={b.alt} width={b.width} height={b.height} loading="lazy" decoding="async" style={{ scale }} />
         </motion.div>
         {b.caption && (
           <motion.figcaption className="wr-reveal-cap" style={{ opacity: capOpacity, y: capY }}>
@@ -194,7 +281,8 @@ function Reveal({ b, still }) {
   );
 }
 
-// BookBetter → Bontro: archival frames in order, each turning toward the reader.
+// BookBetter → Bontro: archival frames in order on a dated rail, each turning
+// toward the reader as it arrives.
 function Archive({ b, still }) {
   return (
     <figure className="wr-archive">
@@ -202,9 +290,9 @@ function Archive({ b, still }) {
       <ol className="wr-archive-list" style={{ "--n": b.items.length }}>
         {b.items.map((it, i) => (
           <li key={it.src} className={it.draft ? "is-draft" : undefined}>
-            <Depth still={still} axis="y" tilt={i % 2 ? -12 : 12} lift={36 + i * 10} className="wr-archive-shot">
+            <Tilt still={still} axis="y" tilt={i % 2 ? -12 : 12} lift={36 + i * 10} className="wr-archive-shot">
               <Img it={it} />
-            </Depth>
+            </Tilt>
             <p className="wr-archive-meta">
               {it.date && <span className="wr-archive-date">{it.date}</span>}
               {it.caption && <span>{it.caption}</span>}
@@ -216,15 +304,15 @@ function Archive({ b, still }) {
   );
 }
 
+// Life outside work: three photographs at different depths, each pushing in
+// at its own pace.
 function Gallery({ b, still }) {
   return (
     <ul className="wr-gallery">
       {b.items.map((it, i) => (
         <li key={it.src}>
           <figure>
-            <Depth still={still} tilt={6 + i * 2} lift={30 + i * 28}>
-              <Img it={it} />
-            </Depth>
+            <Photo it={it} still={still} push={0.7 + i * 0.25} />
             {it.caption && <figcaption>{it.caption}</figcaption>}
           </figure>
         </li>
@@ -245,48 +333,42 @@ function Letter({ b }) {
   );
 }
 
-function Block({ b, still }) {
-  let el;
+function blockBody(b, still) {
   switch (b.type) {
     case "p":
-      el = <p className="wr-p">{b.text}</p>;
-      break;
+      return <p className="wr-p">{b.text}</p>;
     case "pullline":
-      el = <p className="wr-pull">{b.text}</p>;
-      break;
+      return <p className="wr-pull">{b.text}</p>;
     case "quote":
-      el = <Quote b={b} />;
-      break;
+      return <Quote b={b} />;
     case "fact":
-      el = <Fact b={b} />;
-      break;
+      return <Fact b={b} />;
     case "links":
-      el = <LinkRow b={b} />;
-      break;
+      return <LinkRow b={b} />;
     case "artifact":
-      el = <Artifact b={b} still={still} />;
-      break;
+      return <Artifact b={b} still={still} />;
     case "figure":
-      el = <Figure b={b} still={still} />;
-      break;
+      return <Figure b={b} still={still} />;
+    case "video":
+      return <Video b={b} />;
     case "reveal":
-      el = <Reveal b={b} still={still} />;
-      break;
+      return <Reveal b={b} still={still} />;
     case "archive":
-      el = <Archive b={b} still={still} />;
-      break;
+      return <Archive b={b} still={still} />;
     case "gallery":
-      el = <Gallery b={b} still={still} />;
-      break;
+      return <Gallery b={b} still={still} />;
     case "letter":
-      el = <Letter b={b} />;
-      break;
+      return <Letter b={b} />;
     default:
       return null;
   }
-  const wide = ["reveal", "archive", "gallery"].includes(b.type);
+}
+
+function Block({ b, still }) {
+  const el = blockBody(b, still);
+  if (!el) return null;
   return (
-    <div className={"wr-block wr-" + b.type + "-block" + (wide ? " wide" : "") + (b.draft ? " is-draft" : "")}>
+    <div className={"wr-block wr-" + b.type + "-block" + (WIDE.has(b.type) ? " wide" : "") + (b.draft ? " is-draft" : "")}>
       {el}
       <DraftNote b={b} />
     </div>
@@ -299,17 +381,17 @@ function Cover({ year, still }) {
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
   // The three words recede into the page at different rates as the year begins.
-  const t0 = useTransform(scrollYProgress, [0, 1], [0, 38]);
-  const t1 = useTransform(scrollYProgress, [0, 1], [0, 52]);
-  const t2 = useTransform(scrollYProgress, [0, 1], [0, 66]);
+  const r0 = useTransform(scrollYProgress, [0, 1], [0, 38]);
+  const r1 = useTransform(scrollYProgress, [0, 1], [0, 52]);
+  const r2 = useTransform(scrollYProgress, [0, 1], [0, 66]);
   const z0 = useTransform(scrollYProgress, [0, 1], [0, -120]);
   const z1 = useTransform(scrollYProgress, [0, 1], [0, -220]);
   const z2 = useTransform(scrollYProgress, [0, 1], [0, -320]);
   const fade = useTransform(scrollYProgress, [0, 0.85], [1, 0.15]);
-  const tilts = [
-    [t0, z0],
-    [t1, z1],
-    [t2, z2],
+  const words = [
+    [r0, z0],
+    [r1, z1],
+    [r2, z2],
   ];
   return (
     <header className="wr-cover" ref={ref}>
@@ -318,11 +400,7 @@ function Cover({ year, still }) {
         <span className="sr-only">{year.title}</span>
         <span className="wr-persp wr-title-words" aria-hidden="true">
           {year.words.map((w, i) => (
-            <motion.span
-              key={w}
-              className={"wr-word w" + i}
-              style={still ? undefined : { rotateX: tilts[i][0], z: tilts[i][1], opacity: fade }}
-            >
+            <motion.span key={w} className={"wr-word w" + i} style={still ? undefined : { rotateX: words[i][0], z: words[i][1], opacity: fade }}>
               {w}
             </motion.span>
           ))}
@@ -331,63 +409,110 @@ function Cover({ year, still }) {
       <p className="wr-theme">{year.theme}</p>
       {year.themeQuote && (
         <p className={"wr-themequote" + (year.hasDrafts ? " is-draft" : "")}>
-          “{year.themeQuote}”
-          {year.hasDrafts && <span className="wr-draftnote-k"> · draft</span>}
+          “{year.themeQuote}”{year.hasDrafts && <span className="wr-draftnote-k"> · draft</span>}
         </p>
       )}
       <p className="wr-byline">
         <span>{year.byline}</span>
         <span>{year.asOf}</span>
       </p>
-      <HashLink className="wr-begin" id={year.chapters[0].id}>
-        Begin <span aria-hidden="true">↓</span>
-      </HashLink>
+      <ol className="wr-toc" aria-label="Chapters">
+        {year.chapters.map((c, i) => (
+          <li key={c.id}>
+            <HashLink id={c.id}>
+              <span className="wr-num">{pad(i + 1)}</span> {c.title}
+            </HashLink>
+          </li>
+        ))}
+      </ol>
     </header>
   );
 }
 
-function PartMark({ part, label, word, still }) {
+// An act opens on a location: the plate pushes in, the act's word rises off the
+// floor in perspective, and a lower third names the place.
+function PartPlate({ part, info, word, still }) {
   const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "center center"] });
-  // The part word stands up off the floor as it reaches you.
-  const rotateX = useTransform(scrollYProgress, [0, 1], [62, 0]);
-  const opacity = useTransform(scrollYProgress, [0, 0.6], [0, 1]);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
+  const scale = useTransform(scrollYProgress, [0, 1], [1.24, 1.02]);
+  const rotateX = useTransform(scrollYProgress, [0.12, 0.45], [78, 0]);
+  const opacity = useTransform(scrollYProgress, [0.12, 0.36], [0, 1]);
+  const lower = useTransform(scrollYProgress, [0.3, 0.46], [0, 1]);
   return (
-    <div className={"wr-part is-" + part} ref={ref}>
-      <p className="wr-kick">{label}</p>
-      <div className="wr-persp">
-        <motion.p className="wr-part-word" style={still ? undefined : { rotateX, opacity }}>
-          {word}
+    <section className={"wr-plate is-" + part + (still ? " still" : "")} ref={ref} aria-label={`${info.label}: ${word}`}>
+      <div className="wr-plate-stage">
+        <motion.div className="wr-plate-img" style={still ? undefined : { scale }}>
+          {info.plate && <Pic base={info.plate} />}
+        </motion.div>
+        <div className="wr-plate-shade" aria-hidden="true" />
+        <div className="wr-plate-copy wr-persp">
+          <p className="wr-kick">{info.label}</p>
+          <motion.p className="wr-part-word" style={still ? undefined : { rotateX, opacity }}>
+            {word}
+          </motion.p>
+        </div>
+        <motion.p className="wr-lower" style={still ? undefined : { opacity: lower }}>
+          <span className="wr-lower-place">{info.place}</span>
+          {info.note && <span className="wr-lower-note">{info.note}</span>}
         </motion.p>
       </div>
-    </div>
+    </section>
   );
 }
 
+// Chapter layout: header → any wide opener (e.g. the graduation reveal) →
+// body. If one block is marked `aside`, the body is a split: text on the left,
+// that photo/film/fact held beside it on wide screens. Wide pieces that come
+// after the text (an archive, a gallery) close the chapter at full width.
 function Chapter({ ch, index, total, next, still }) {
+  const asideAt = ch.blocks.findIndex((b) => b.aside && !WIDE.has(b.type));
+  const aside = asideAt > -1 ? ch.blocks[asideAt] : null;
+  const rest = ch.blocks.filter((_, i) => i !== asideAt);
+  const firstFlow = rest.findIndex((b) => !WIDE.has(b.type));
+  const lead = firstFlow === -1 ? rest : rest.slice(0, firstFlow).filter((b) => WIDE.has(b.type));
+  const body = firstFlow === -1 ? [] : rest.slice(firstFlow);
+  const flow = body.filter((b) => !WIDE.has(b.type));
+  const coda = body.filter((b) => WIDE.has(b.type));
+  const layout = ch.tone === "quiet" ? "quiet" : aside ? "split" : "column";
+
   return (
-    <section
-      id={ch.id}
-      className={"wr-chapter" + (ch.tone ? " tone-" + ch.tone : "")}
-      aria-labelledby={ch.id + "-h"}
-      data-chapter={index}
-    >
+    <section id={ch.id} className={"wr-chapter is-" + layout} aria-labelledby={ch.id + "-h"} data-chapter={index}>
       <div className="wr-chapter-head">
-        <p className="wr-kick">
+        <p className="wr-slate">
           <span className="wr-num">{pad(index + 1)}</span>
           <span className="wr-of">/ {pad(total)}</span>
-          {ch.kicker && <span className="sr-only"> · {ch.kicker}</span>}
+          <span className="wr-slate-rule" aria-hidden="true" />
+          {ch.kicker && <span className="wr-slate-k">{ch.kicker}</span>}
         </p>
         <h2 id={ch.id + "-h"} className="wr-chapter-title">
           {ch.title}
         </h2>
         {ch.lede && <p className={"wr-lede" + (ch.draftHead ? " is-draft" : "")}>{ch.lede}</p>}
       </div>
-      <div className="wr-blocks">
-        {ch.blocks.map((b, i) => (
-          <Block key={(b.id || b.type) + i} b={b} still={still} />
-        ))}
-      </div>
+
+      {lead.map((b, i) => (
+        <Block key={"lead" + i} b={b} still={still} />
+      ))}
+
+      {(flow.length > 0 || aside) && (
+        <div className="wr-body">
+          <div className="wr-flow">
+            {flow.map((b, i) => (
+              <Block key={(b.id || b.type) + i} b={b} still={still} />
+            ))}
+          </div>
+          {aside && (
+            <div className="wr-aside">
+              <Block b={aside} still={still} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {coda.map((b, i) => (
+        <Block key={"coda" + i} b={b} still={still} />
+      ))}
+
       {next && (
         <HashLink className="wr-next" id={next.id}>
           <span className="wr-kick">Next · {pad(index + 2)}</span>
@@ -426,15 +551,7 @@ function ChapterIndex({ open, onClose, year, current }) {
   if (!open) return null;
   return (
     <div className="wr-index-overlay" onClick={onClose}>
-      <div
-        ref={ref}
-        className="wr-index"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="wr-index-h"
-        tabIndex={-1}
-        onClick={(e) => e.stopPropagation()}
-      >
+      <div ref={ref} className="wr-index" role="dialog" aria-modal="true" aria-labelledby="wr-index-h" tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="wr-index-top">
           <h2 id="wr-index-h" className="wr-kick">
             Chapters
@@ -459,11 +576,26 @@ function ChapterIndex({ open, onClose, year, current }) {
   );
 }
 
+function Credits({ year }) {
+  return (
+    <dl className="wr-credits">
+      {(year.credits || []).map((c) => (
+        <div key={c.role} className="wr-credit">
+          <dt>{c.role}</dt>
+          {c.names.map((n) => (
+            <dd key={n}>{n}</dd>
+          ))}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export default function Wrapped({ year }) {
   const still = usePrefersReducedMotion();
   const [current, setCurrent] = useState(-1);
   const [indexOpen, setIndexOpen] = useState(false);
-  const indexBtn = useRef(null);
+  const [notes, setNotes] = useState(true);
   const closingRef = useRef(null);
   const { scrollYProgress } = useScroll();
   const total = year.chapters.length;
@@ -479,7 +611,7 @@ export default function Wrapped({ year }) {
     return () => io.disconnect();
   }, [year]);
 
-  // "Completed" = the closing came into view once. No content in the event.
+  // "Completed" = the credits came into view once. No content in the event.
   useEffect(() => {
     const el = closingRef.current;
     if (!el || !("IntersectionObserver" in window)) return;
@@ -494,23 +626,27 @@ export default function Wrapped({ year }) {
   }, [year]);
 
   let lastPart = null;
-  const chapterNodes = year.chapters.map((ch, i) => {
-    const mark = ch.part && ch.part !== lastPart ? <PartMark key={"part-" + ch.part} part={ch.part} label={year.parts?.[ch.part] || ""} word={year.words[["fail", "grow", "conquer"].indexOf(ch.part)] || ch.part} still={still} /> : null;
+  const nodes = year.chapters.map((ch, i) => {
+    let plate = null;
+    if (ch.part && ch.part !== lastPart) {
+      const info = year.parts?.[ch.part] || { label: "", place: "" };
+      plate = <PartPlate key={"part-" + ch.part} part={ch.part} info={info} word={year.words[PART_ORDER.indexOf(ch.part)] || ch.part} still={still} />;
+    }
     lastPart = ch.part;
     return (
       <React.Fragment key={ch.id}>
-        {mark}
+        {plate}
         <Chapter ch={ch} index={i} total={total} next={year.chapters[i + 1]} still={still} />
       </React.Fragment>
     );
   });
 
   return (
-    <div className={"wr" + (still ? " is-still" : "")}>
+    <div className={"wr" + (still ? " is-still" : "") + (year.hasDrafts && !notes ? " notes-hidden" : "")}>
       <HashLink className="sn-skip" id="main">
         Skip to content
       </HashLink>
-      <nav className="wr-bar" aria-label="2026 year in review">
+      <nav className="wr-bar" aria-label={`${year.year} year in review`}>
         <Link className="wr-home" to="/">
           <span aria-hidden="true">←</span> Ra’Mar Wilson
         </Link>
@@ -523,14 +659,7 @@ export default function Wrapped({ year }) {
               {pad(current + 1)} / {pad(total)}
             </span>
           )}
-          <button
-            ref={indexBtn}
-            type="button"
-            className="wr-btn small"
-            aria-haspopup="dialog"
-            aria-expanded={indexOpen}
-            onClick={() => setIndexOpen(true)}
-          >
+          <button type="button" className="wr-btn small" aria-haspopup="dialog" aria-expanded={indexOpen} onClick={() => setIndexOpen(true)}>
             Chapters
           </button>
         </span>
@@ -539,43 +668,40 @@ export default function Wrapped({ year }) {
       <ChapterIndex open={indexOpen} onClose={() => setIndexOpen(false)} year={year} current={current} />
 
       {year.hasDrafts && (
-        <p className="wr-review" role="note">
-          <b>Private review build.</b> This copy includes drafts from the private folder that aren’t approved for
-          publication. Each is marked “Draft · needs your approval”. Public builds never include them.
-        </p>
+        <div className="wr-review" role="note">
+          <p>
+            <b>Private review build.</b> Includes drafts from the private folder that aren’t approved for publication.
+            Public builds never include them.
+          </p>
+          <button type="button" className="wr-review-toggle" aria-pressed={!notes} onClick={() => setNotes((n) => !n)}>
+            {notes ? "Hide review notes" : "Show review notes"}
+          </button>
+        </div>
       )}
 
       <main id="main" className="wr-main">
         <Cover year={year} still={still} />
-        {chapterNodes}
+        {nodes}
         <section className="wr-closing" ref={closingRef} aria-labelledby="wr-closing-h">
           <h2 id="wr-closing-h" className="wr-kick">
-            That’s the year so far
+            Credits
           </h2>
-          <p className="wr-closing-theme">{year.theme}</p>
+          <Credits year={year} />
           <ShareButton year={year} className="wr-btn solid" location="closing" />
           <ul className="wr-links center">
-            <li>
-              <Link className="wr-link" to="/">
-                <span>
-                  Home <span aria-hidden="true">→</span>
-                </span>
-              </Link>
-            </li>
-            <li>
-              <Link className="wr-link" to="/poetry">
-                <span>
-                  No Clean Version <span aria-hidden="true">→</span>
-                </span>
-              </Link>
-            </li>
-            <li>
-              <Link className="wr-link" to="/newsletter">
-                <span>
-                  Between Commits <span aria-hidden="true">→</span>
-                </span>
-              </Link>
-            </li>
+            {[
+              ["Home", "/"],
+              ["No Clean Version", "/poetry"],
+              ["Between Commits", "/newsletter"],
+            ].map(([label, to]) => (
+              <li key={to}>
+                <Link className="wr-link" to={to}>
+                  <span>
+                    {label} <span aria-hidden="true">→</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
           </ul>
         </section>
       </main>

@@ -26,7 +26,21 @@ export const meta = {
   theme: "0.001% better every day.",
   // The year isn't over: say when this was written instead of implying December happened.
   asOf: "Written December 15, 2026, before the year was out.",
-  parts: { fail: "Part one", grow: "Part two", conquer: "Part three" },
+  // Each act opens on a location plate: the same Wikimedia Commons photographs the
+  // homepage journey uses (attributed in the credits). The place names are the
+  // homepage's own labels; they say where the story is set, not where a given
+  // month was spent.
+  parts: {
+    fail: { label: "Part one", place: "Philadelphia", note: "Saint Joseph’s University", plate: "/journey/philly" },
+    grow: { label: "Part two", place: "Mays Landing", note: "South Jersey · Home", plate: "/journey/mays" },
+    conquer: { label: "Part three", place: "New York", note: "Where I’m headed", plate: "/journey/nyc" },
+  },
+  credits: [
+    { role: "Written, designed and built by", names: ["Ra’Mar Wilson"] },
+    { role: "Location plates", names: ["Philadelphia, Mays Landing and New York skylines via Wikimedia Commons (CC BY-SA)"] },
+    { role: "Music", names: ["None, on purpose"] },
+    { role: "Set in", names: ["Mays Landing → Philadelphia → New York"] },
+  ],
   share: {
     title: "Fail. Grow. Conquer. — Ra’Mar Wilson’s 2026",
     text: "Ra’Mar Wilson’s 2026, in eight chapters.",
@@ -50,6 +64,7 @@ export const chapters = [
       },
       {
         type: "artifact",
+        aside: true,
         // Site → Tools & experiments, verbatim.
         label: "Built along the way",
         title: "Internship Tracker",
@@ -70,6 +85,7 @@ export const chapters = [
       {
         id: "omd-users",
         type: "fact",
+        aside: true,
         value: "95+",
         label: "registered users, with roughly half returning",
         // Site → Work → One More Day ("more than 95 registered users, with roughly half returning").

@@ -229,9 +229,9 @@ export default function Home() {
       {/* JOURNEY */}
       <div className={"journey" + (reduce ? " still" : "")} id="top">
         <div className="stage">
-          <div className="scene" id="s-mays" style={{ backgroundImage: `url(${S.journey.mays})` }} />
-          <div className="scene" id="s-phl" style={{ backgroundImage: `url(${S.journey.philly})` }} />
-          <div className="scene" id="s-nyc" style={{ backgroundImage: `url(${S.journey.nyc})` }} />
+          <div className="scene" id="s-mays" />
+          <div className="scene" id="s-phl" />
+          <div className="scene" id="s-nyc" />
           <canvas className="stars" id="stars" />
           <div className="floor" />
           <div className="vign" />
@@ -284,7 +284,20 @@ export default function Home() {
 
           <div className="story">
             <div className="portrait">
-              <img src={S.headshot} alt="Ra’Mar Wilson" />
+              <picture>
+                <source type="image/avif" srcSet="/portrait/ramar-700.avif 700w, /portrait/ramar-1050.avif 1050w" sizes="(min-width: 880px) 420px, 92vw" />
+                <source type="image/webp" srcSet="/portrait/ramar-700.webp 700w, /portrait/ramar-1050.webp 1050w" sizes="(min-width: 880px) 420px, 92vw" />
+                <img
+                  src="/portrait/ramar-700.jpg"
+                  srcSet="/portrait/ramar-700.jpg 700w, /portrait/ramar-1050.jpg 1050w"
+                  sizes="(min-width: 880px) 420px, 92vw"
+                  width="1050"
+                  height="1575"
+                  alt="Ra’Mar Wilson"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
               <div className="tag"><span className="mono">Mays Landing → NYC</span></div>
             </div>
             <div>
@@ -328,6 +341,20 @@ export default function Home() {
               {year2026.words.map((w, i) => <span className={"w" + i} key={w}>{w} </span>)}
             </h2>
             <span className="yr-theme">{year2026.theme}</span>
+            <span className="yr-strip" aria-hidden="true">
+              {["fail", "grow", "conquer"].map((k, i) => (
+                <span className={"yr-frame f" + i} key={k}>
+                  <picture>
+                    <source type="image/avif" srcSet={year2026.parts[k].plate + ".avif"} />
+                    <source type="image/webp" srcSet={year2026.parts[k].plate + ".webp"} />
+                    <img src={year2026.parts[k].plate + ".jpg"} alt="" loading="lazy" decoding="async" />
+                  </picture>
+                  <span className="yr-frame-l">
+                    <b>{year2026.words[i]}</b> {year2026.parts[k].place}
+                  </span>
+                </span>
+              ))}
+            </span>
             <span className="yr-go">Read the year <span aria-hidden="true">→</span></span>
           </Link>
         </div></section>

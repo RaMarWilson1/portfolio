@@ -80,3 +80,17 @@ test("storage paths stay inside the allowed prefixes", () => {
     assert.equal(auth.isAllowedPath(bad), false, bad);
   }
 });
+
+test("Studio is off on preview deployments unless explicitly enabled", () => {
+  assert.equal(auth.studioDisabledHere({ VERCEL_ENV: "preview" }), true);
+  assert.equal(auth.studioDisabledHere({ VERCEL_ENV: "preview", STUDIO_ON_PREVIEW: "1" }), false);
+  assert.equal(auth.studioDisabledHere({ VERCEL_ENV: "production" }), false);
+  assert.equal(auth.studioDisabledHere({}), false);
+  const prev = process.env.VERCEL_ENV;
+  process.env.VERCEL_ENV = "preview";
+  const res = fakeRes();
+  assert.equal(auth.requireStudio(req({ headers: { cookie: sessionCookie() } }), res, { methods: ["POST"] }), false);
+  assert.equal(res.statusCode, 403);
+  if (prev === undefined) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = prev;
+});

@@ -107,3 +107,22 @@ test("share: native sheet, cancel, clipboard fallback, total failure", async () 
   assert.match(shareMessage("failed", data.url), /example\.test\/2026/);
   assert.equal(shareMessage("cancelled", data.url), "");
 });
+
+test("every act plate exists in AVIF, WebP and JPEG", async () => {
+  const { existsSync } = await import("node:fs");
+  for (const [k, part] of Object.entries(meta.parts)) {
+    for (const ext of ["avif", "webp", "jpg"]) assert.ok(existsSync(new URL(`../public${part.plate}.${ext}`, import.meta.url)), `${k} ${ext}`);
+    assert.ok(part.place && part.label, k);
+  }
+  assert.ok(meta.credits.some((c) => /Wikimedia/.test(c.names.join(" "))), "plates are attributed");
+});
+
+test("video blocks need a source and a title; public content has none", () => {
+  assert.equal(isRenderable({ type: "video", src: "/v.mp4" }), false);
+  assert.equal(isRenderable({ type: "video", src: "/v.mp4", title: "t" }), true);
+  assert.equal(JSON.stringify(content).includes(".mp4"), false);
+});
+
+test("at most one sticky aside is honoured per chapter in public content", () => {
+  for (const ch of chapters) assert.ok(ch.blocks.filter((b) => b.aside).length <= 1, ch.id);
+});

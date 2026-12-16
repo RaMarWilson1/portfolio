@@ -11,6 +11,7 @@ import {
   noStore,
   recordLoginFailure,
   startSession,
+  studioDisabledHere,
 } from "./_studio-auth.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -22,6 +23,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
   if (!isSameOrigin(req)) return res.status(403).json({ error: "Forbidden" });
+  if (studioDisabledHere()) return res.status(403).json({ error: "Studio is disabled on preview deployments." });
   if (!isJson(req)) return res.status(415).json({ error: "Expected application/json" });
   if (!isConfigured()) return res.status(503).json({ error: "Studio is not configured." });
 

@@ -1,6 +1,7 @@
 // api/experience.js
 // Vercel serverless function — fetches experience entries from Vercel Blob (experience/).
 
+import { list } from "@vercel/blob";
 import { allowRead } from "./_studio-auth.js";
 
 // Only well-formed entries reach the page: a bad or hand-edited blob is skipped
@@ -35,17 +36,14 @@ export default async function handler(req, res) {
   }
 
   try {
-    const listResponse = await fetch(
-      "https://blob.vercel-storage.com?prefix=experience/&limit=100",
-      { headers: { Authorization: `Bearer ${BLOB_READ_WRITE_TOKEN}` }, signal: AbortSignal.timeout(6000) }
-    );
-    if (!listResponse.ok) {
-      console.error("experience list error:", listResponse.status, await listResponse.text());
-      return res.status(502).json({ error: "Failed to fetch experience" });
-    }
-
-    const listData = await listResponse.json();
-    const blobs = Array.isArray(listData?.blobs) ? listData.blobs : [];
+    // Every page of experience/ (the old single request stopped at 100 entries).
+    const blobs = [];
+    let cursor;
+    do {
+      const page = await list({ prefix: "experience/", limit: 1000, cursor, token: BLOB_READ_WRITE_TOKEN });
+      blobs.push(...(Array.isArray(page?.blobs) ? page.blobs : []));
+      cursor = page?.hasMore ? page.cursor : undefined;
+    } while (cursor);
     const jsonBlobs = blobs.filter(
       (blob) => blob.pathname.endsWith(".json") && !(blob.pathname.split("/").pop() || "").startsWith("_")
     );
