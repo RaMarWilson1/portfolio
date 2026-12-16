@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { apiFetch, C, ghostBtn, label } from "./studio/shared";
+import { apiFetch, C, ghostBtn, label, statusStyle } from "./studio/shared";
 import StudioLogin from "./studio/StudioLogin";
 import PhotoPanel from "./studio/PhotoPanel";
 import PoemPanel from "./studio/PoemPanel";
@@ -43,14 +43,33 @@ export default function Studio() {
     }
   }, []);
 
+  // Only report "signed out" once the server agrees the session is gone. If the
+  // logout request fails, ask the server; if the cookie is still valid, stay
+  // unlocked and say so rather than showing a false "Signed out".
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   async function logout() {
+    if (signingOut) return;
+    setSigningOut(true);
+    setLogoutError("");
+    let ended = false;
     try {
       await apiFetch("/api/studio-logout", { method: "POST" });
+      ended = true;
     } catch {
-      /* the cookie is gone or never existed; lock either way */
+      try {
+        ended = !(await apiFetch("/api/studio-session")).authenticated;
+      } catch {
+        ended = false;
+      }
     }
-    setNotice("Signed out.");
-    setAuth("locked");
+    setSigningOut(false);
+    if (ended) {
+      setNotice("Signed out.");
+      setAuth("locked");
+    } else {
+      setLogoutError("Could not sign out — the session is still active. Check your connection and try again.");
+    }
   }
 
   return (
@@ -61,10 +80,13 @@ export default function Studio() {
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
             <Link to="/" style={{ ...label, marginBottom: 0, color: C.gold, textDecoration: "none" }}>← Back to site</Link>
             {auth === "unlocked" && (
-              <button style={{ ...ghostBtn, padding: "8px 12px", fontSize: 11 }} onClick={logout}>Sign out</button>
+              <button style={{ ...ghostBtn, padding: "8px 12px", fontSize: 11, opacity: signingOut ? 0.6 : 1 }} onClick={logout} disabled={signingOut}>
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
             )}
           </div>
         </div>
+        {auth === "unlocked" && logoutError && <p role="alert" style={statusStyle("Failed")}>{logoutError}</p>}
         <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.6, marginTop: 4, marginBottom: 30 }}>
           Add photos, poems and experience from anywhere. They upload straight to storage and show up on the site on their own — no code, no deploy.
         </p>

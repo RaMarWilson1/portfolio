@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "trailingSlash": false,
   "images": {
     "sizes": [384, 640, 960, 1600, 2400],
     "qualities": [70, 80],
@@ -11,6 +12,7 @@
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/:path*" },
+    { "source": "/2026", "destination": "/2026.html" },
     { "source": "/newsletter", "destination": "/newsletter.html" },
     { "source": "/photography", "destination": "/photography.html" },
     { "source": "/poetry", "destination": "/poetry.html" },
@@ -23,7 +25,7 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
         { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
         {
           "key": "Content-Security-Policy",
@@ -32,7 +34,7 @@
       ]
     },
     {
-      "source": "/studio",
+      "source": "/studio/:path*",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Cache-Control", "value": "no-store" }

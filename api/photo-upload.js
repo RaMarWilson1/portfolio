@@ -5,7 +5,7 @@
 //   DELETE  { pathname }  remove a photo
 import { handleUpload } from "@vercel/blob/client";
 import { head, del, BlobNotFoundError } from "@vercel/blob";
-import { getSession, isAllowedPath, isSameOrigin, noStore, rateLimit, requireStudio } from "./_studio-auth.js";
+import { getSession, isAllowedPath, isJson, isSameOrigin, noStore, rateLimit, requireStudio, studioDisabledHere } from "./_studio-auth.js";
 
 // "photography/<category> <name>.<ext>" — the gallery parses the category from the first word.
 const UPLOAD_PATH_RE = /^photography\/[a-z0-9-]{1,32} [A-Za-z0-9 _().-]{1,120}\.(jpe?g|png|webp|heic)$/;
@@ -49,7 +49,9 @@ export default async function handler(req, res) {
   // registered, so there is no unauthenticated webhook path into this endpoint.
   const body = req.body && typeof req.body === "object" ? req.body : null;
   if (!isSameOrigin(req)) return res.status(403).json({ error: "Forbidden" });
+  if (studioDisabledHere()) return res.status(403).json({ error: "Studio is disabled on preview deployments." });
   if (!getSession(req)) return res.status(401).json({ error: "Unauthorized" });
+  if (!isJson(req)) return res.status(415).json({ error: "Expected application/json" });
   if (!rateLimit(req, res, "photoToken")) return;
   if (!body || body.type !== "blob.generate-client-token") return res.status(400).json({ error: "Bad request" });
 

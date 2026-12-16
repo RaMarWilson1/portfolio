@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { upload } from "@vercel/blob/client";
 import BlobImage from "../../lib/BlobImage";
+import { stripJpegMetadata } from "../../lib/exif";
 import { C, btn, card, confirmDelete, dangerBtn, fresh, h2, hint, input, label, listHead, statusStyle } from "./shared";
 
 // Must match the server's allowed pattern in api/photo-upload.js.
@@ -12,6 +13,35 @@ const cleanBase = (name) =>
     .trim()
     .slice(0, 120) || "photo";
 
+// Gallery originals are public, so nothing location- or device-identifying may
+// ride along. JPEGs are cleaned losslessly; HEIC (which most browsers can't
+// display anyway) is converted to JPEG where the browser can decode it — the
+// canvas re-encode carries no metadata. Anything else is uploaded as-is.
+async function prepareForUpload(file) {
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  if (file.type === "image/jpeg" || ext === "jpg" || ext === "jpeg") {
+    const { bytes } = stripJpegMetadata(new Uint8Array(await file.arrayBuffer()));
+    return { file: new File([bytes], file.name, { type: "image/jpeg" }), ext: ext === "jpeg" ? "jpeg" : "jpg" };
+  }
+  if (file.type === "image/heic" || file.type === "image/heif" || ext === "heic" || ext === "heif") {
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file); // applies EXIF orientation to the pixels
+    } catch {
+      throw new Error("this browser can’t convert HEIC. Upload from Safari, or export the photo as JPEG first.");
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    canvas.getContext("2d").drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.92));
+    if (!blob) throw new Error("couldn’t convert this HEIC photo to JPEG.");
+    return { file: new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" }), ext: "jpg" };
+  }
+  return { file, ext: ext || "jpg" };
+}
+
 export default function PhotoPanel({ request, verifySession }) {
   const [category, setCategory] = useState("");
   const [files, setFiles] = useState([]);
@@ -20,6 +50,7 @@ export default function PhotoPanel({ request, verifySession }) {
   const [photos, setPhotos] = useState(null);
   const [listError, setListError] = useState("");
   const [deleting, setDeleting] = useState(null); // photo id being deleted
+  const inputRef = useRef(null);
 
   const load = useCallback(async () => {
     try {
@@ -42,28 +73,33 @@ export default function PhotoPanel({ request, verifySession }) {
     setUploading(true);
     setStatus(`Uploading 0 / ${files.length}…`);
     let done = 0;
-    for (const file of files) {
-      const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-      const pathname = `photography/${cat} ${cleanBase(file.name)}.${ext}`;
+    for (const [index, file] of files.entries()) {
       try {
-        await upload(pathname, file, { access: "public", handleUploadUrl: "/api/photo-upload" });
+        const prepared = await prepareForUpload(file);
+        const pathname = `photography/${cat} ${cleanBase(file.name)}.${prepared.ext}`;
+        await upload(pathname, prepared.file, { access: "public", handleUploadUrl: "/api/photo-upload", contentType: prepared.file.type || undefined });
         done += 1;
         setStatus(`Uploading ${done} / ${files.length}…`);
       } catch (err) {
         setUploading(false);
         if (!(await verifySession())) return; // session expired → Studio locks itself
+        // Keep only the files that haven't gone up yet, so "Upload" again retries
+        // the rest instead of colliding with the ones that already succeeded.
+        const remaining = files.slice(index);
+        setFiles(remaining);
         const dup = /already exists/i.test(err.message);
-        setStatus(
-          dup
-            ? `Failed on “${file.name}”: a photo with that name already exists. Rename the file or delete the old one first.`
-            : `Failed on “${file.name}”: ${err.message}`
-        );
+        const reason = dup
+          ? "a photo with that name already exists. Rename the file or delete the old one first."
+          : err.message;
+        const progress = done ? `Uploaded ${done} of ${done + remaining.length}. ` : "";
+        setStatus(`Failed on “${file.name}”: ${reason} ${progress}${remaining.length} file${remaining.length === 1 ? " is" : "s are"} still selected — fix it and press Upload to retry.`);
         if (done) load();
         return;
       }
     }
     setUploading(false);
     setFiles([]);
+    if (inputRef.current) inputRef.current.value = "";
     setStatus(`Done — ${done} photo${done === 1 ? "" : "s"} uploaded. They’ll appear on the site within a minute.`);
     load();
   }
@@ -93,14 +129,21 @@ export default function PhotoPanel({ request, verifySession }) {
       <input id="photo-cat" style={input} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="nature" />
       <label style={{ ...label, marginTop: 16 }} htmlFor="photo-files">Images</label>
       <input
+        ref={inputRef}
         id="photo-files"
         style={{ ...input, padding: 10 }}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/heic"
+        accept="image/jpeg,image/png,image/webp,image/heic,.heic"
         multiple
         onChange={(e) => { setFiles(Array.from(e.target.files || [])); setStatus(""); }}
       />
-      {files.length > 0 && <p style={{ color: C.muted, fontSize: 12, marginTop: 8 }}>{files.length} file{files.length === 1 ? "" : "s"} selected</p>}
+      {files.length > 0 && (
+        <p style={{ color: C.muted, fontSize: 12, marginTop: 8, lineHeight: 1.5 }}>
+          {files.length} file{files.length === 1 ? "" : "s"} selected
+          {files.length <= 6 && <>: {files.map((f) => f.name).join(", ")}</>}
+        </p>
+      )}
+      <p style={{ ...hint, margin: "8px 0 0" }}>Location and camera details are removed before upload. HEIC photos are converted to JPEG.</p>
       <button style={{ ...btn, marginTop: 16, opacity: uploading ? 0.6 : 1 }} onClick={uploadPhotos} disabled={uploading}>
         {uploading ? "Uploading…" : "Upload photos"}
       </button>

@@ -15,6 +15,7 @@ export default function SiteFooter() {
           <nav aria-label="Footer" className="sf-links">
             <Link to="/">Home</Link>
             <Link to={sectionLink("work")}>Work</Link>
+            <Link to="/2026">2026</Link>
             <Link to="/poetry">Poetry</Link>
             <Link to="/photography">Photography</Link>
             <Link to="/newsletter">Newsletter</Link>

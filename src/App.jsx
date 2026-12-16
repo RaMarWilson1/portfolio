@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
 import Home from "./portfolio/Home";
@@ -8,16 +8,26 @@ import RouteScroll from "./portfolio/RouteScroll";
 import RouteMeta from "./portfolio/RouteMeta";
 import ErrorBoundary from "./portfolio/ErrorBoundary";
 import NotFound from "./portfolio/NotFound";
-import Studio from "./portfolio/Studio";
-import Newsletter from "./components/Newsletter";
-import Photography from "./components/Photography";
-import Poetry from "./components/Poetry";
+
+// The homepage ships in the main bundle (it's the first paint for most visits).
+// Every other page loads on demand. Route <head> tags don't depend on this: they
+// are baked into each route's HTML at build time (vite.config.js → seoPages).
+const Studio = lazy(() => import("./portfolio/Studio"));
+const Newsletter = lazy(() => import("./components/Newsletter"));
+const Photography = lazy(() => import("./components/Photography"));
+const Poetry = lazy(() => import("./components/Poetry"));
+const Wrapped2026 = lazy(() => import("./wrapped/2026/Page"));
+
+// While a page's code loads: the same night background, nothing that flashes.
+const Loading = () => <div style={{ minHeight: "100vh", background: "#070A18" }} aria-busy="true" />;
 
 // Sub-pages share the portfolio dark theme, nav and footer with the homepage.
 const Sub = ({ children }) => (
   <div style={{ minHeight: "100vh", background: "#070A18", color: "#EEF1FA" }}>
     <SiteNav />
-    <main id="main">{children}</main>
+    <main id="main">
+      <Suspense fallback={<Loading />}>{children}</Suspense>
+    </main>
     <SiteFooter />
   </div>
 );
@@ -30,14 +40,17 @@ const App = () => {
         <Router>
           <RouteScroll />
           <RouteMeta />
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/newsletter" element={<Sub><Newsletter /></Sub>} />
-            <Route path="/photography" element={<Sub><Photography /></Sub>} />
-            <Route path="/poetry" element={<Sub><Poetry /></Sub>} />
-            <Route path="/studio" element={<Studio />} />
-            <Route path="*" element={<Sub><NotFound /></Sub>} />
-          </Routes>
+          <Suspense fallback={<Loading />}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/2026" element={<Wrapped2026 />} />
+              <Route path="/newsletter" element={<Sub><Newsletter /></Sub>} />
+              <Route path="/photography" element={<Sub><Photography /></Sub>} />
+              <Route path="/poetry" element={<Sub><Poetry /></Sub>} />
+              <Route path="/studio" element={<Studio />} />
+              <Route path="*" element={<Sub><NotFound /></Sub>} />
+            </Routes>
+          </Suspense>
         </Router>
       </MotionConfig>
     </ErrorBoundary>

@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 .env
+
+# Wrapped: owner-review drafts and unapproved media never enter git or deploys
+src/wrapped/*/private/

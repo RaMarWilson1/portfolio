@@ -8,6 +8,13 @@ import { fetchJson } from "../lib/fetchJson";
 import { trackClick } from "../lib/analytics";
 import BlobImage from "../lib/BlobImage";
 import { episodeAria, episodeLabel, inSeries } from "../lib/ncv";
+import { usePrefersReducedMotion } from "../lib/useReducedMotion";
+import { meta as year2026 } from "../wrapped/2026/story";
+// Private review overlay locally; null in every public build (vite.config.js).
+import year2026Draft from "virtual:wrapped-private/2026";
+
+// Private review build only: the graduation photograph behind the entry (null in public builds).
+const YEAR_PHOTO = year2026Draft?.home?.photo || null;
 import "./portfolio.css";
 
 // "" = same-origin (this deployment's own /api). Override with VITE_API_URL for local dev.
@@ -19,7 +26,7 @@ const issueLabel = (n) => `Issue ${String(n).padStart(2, "0")}`;
 
 function ExpCard({ r }) {
   return (
-    <div className="xpcard">
+    <li className="xpcard">
       <div className="xpcard-top">
         <span className="xpcard-org">{r.org}</span>
         {r.period && <span className="xpcard-period">{r.period}</span>}
@@ -29,7 +36,7 @@ function ExpCard({ r }) {
       {r.points && r.points.length > 0 && (
         <ul className="xpcard-points">{r.points.map((p, j) => <li key={j}>{p}</li>)}</ul>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -81,11 +88,12 @@ export default function Home() {
       .catch(() => {});
     fetchJson(`${API}/api/experience`)
       .then((d) => {
-        if (Array.isArray(d.experience) && d.experience.length) {
+        const live = Array.isArray(d.experience) ? d.experience.filter((e) => e && typeof e.org === "string" && e.org.trim()) : [];
+        if (live.length) {
           // merge studio-added entries over the config seed, keyed by org+role
           const key = (e) => `${(e.org || "").toLowerCase()}|${(e.role || "").toLowerCase()}`;
           const map = new Map();
-          [...SITE.experience, ...d.experience].forEach((e) => map.set(key(e), e));
+          [...SITE.experience, ...live].forEach((e) => map.set(key(e), e));
           setExperience(Array.from(map.values()));
         }
       })
@@ -95,10 +103,12 @@ export default function Home() {
   const roles = experience.filter((e) => e.type !== "community").sort((a, b) => (b.order || 0) - (a.order || 0));
   const communities = experience.filter((e) => e.type === "community").sort((a, b) => (b.order || 0) - (a.order || 0));
 
-  const reduceMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = usePrefersReducedMotion();
 
+  // The Mays Landing → Philadelphia → NYC journey. Scroll drives it; nothing
+  // animates on its own. With reduced motion the hero is a single still frame
+  // (Mays Landing, name, CTAs, the route as text) and the page scrolls normally.
   useEffect(() => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const $ = (id) => document.getElementById(id);
     const journey = $("top"),
       sMays = $("s-mays"),
@@ -116,35 +126,30 @@ export default function Home() {
     const band = (p, a, b) => (p <= a ? 0 : p >= b ? 1 : (p - a) / (b - a));
     const sm = (x) => x * x * (3 - 2 * x);
     const ctx = starsC.getContext("2d");
-    let stars = [];
     const DPR = Math.min(window.devicePixelRatio || 1, 2);
+    let sized = { w: 0, h: 0 };
+
+    // Stars are static; they're drawn once per real size change. (Mobile browsers
+    // fire resize as the URL bar shows/hides — don't reshuffle the sky for that.)
     function sizeStars() {
-      starsC.width = window.innerWidth * DPR;
-      starsC.height = window.innerHeight * DPR;
-      stars = [];
-      for (let i = 0; i < 150; i++)
-        stars.push({
-          x: Math.random() * starsC.width,
-          y: Math.random() * starsC.height * 0.62,
-          r: (Math.random() * 1.2 + 0.3) * DPR,
-          tw: Math.random() * 6.28,
-        });
-      drawStars();
-    }
-    function drawStars() {
+      const w = window.innerWidth, h = window.innerHeight;
+      if (w === sized.w && Math.abs(h - sized.h) < 160) return;
+      sized = { w, h };
+      starsC.width = w * DPR;
+      starsC.height = h * DPR;
+      if (!ctx) return;
       ctx.clearRect(0, 0, starsC.width, starsC.height);
       ctx.fillStyle = "#fff";
-      for (const s of stars) {
-        ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(s.tw));
+      for (let i = 0; i < 150; i++) {
+        ctx.globalAlpha = 0.5 + 0.5 * Math.random();
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, 6.28);
+        ctx.arc(Math.random() * starsC.width, Math.random() * starsC.height * 0.62, (Math.random() * 1.2 + 0.3) * DPR, 0, 6.28);
         ctx.fill();
       }
       ctx.globalAlpha = 1;
     }
-    sizeStars();
 
-    let progress = 0;
+    let introHidden = null;
     function apply(p) {
       const mays = 1 - band(p, 0.16, 0.32),
         phl = sm(band(p, 0.26, 0.42)) * (1 - band(p, 0.56, 0.7)),
@@ -166,62 +171,58 @@ export default function Home() {
       lab(lbPhl, 0.3, 0.44, 0.6);
       lab(lbNyc, 0.66, 0.82, 1.05);
       intro.style.opacity = 1 - band(p, 0.03, 0.14);
-      intro.style.pointerEvents = p > 0.14 ? "none" : "auto";
+      // Once the intro has faded, its links leave the tab order too — no
+      // invisible "View my work" receiving keyboard focus mid-journey.
+      const hidden = p > 0.14;
+      if (hidden !== introHidden) {
+        introHidden = hidden;
+        intro.inert = hidden;
+      }
       cue.style.opacity = (1 - band(p, 0.02, 0.1)) * 0.85;
       pbar.style.width = p * 100 + "%";
     }
+
     function onScroll() {
       const top = journey.offsetTop,
         h = journey.offsetHeight - window.innerHeight;
-      progress = Math.max(0, Math.min(1, (window.scrollY - top) / (h || 1)));
-      apply(progress);
+      apply(Math.max(0, Math.min(1, (window.scrollY - top) / (h || 1))));
     }
-    let ticking = false;
-    function req() {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(() => {
-          onScroll();
-          ticking = false;
-        });
-      }
-    }
-    let rafId;
-    if (reduce) {
-      journey.style.height = "100vh";
-      apply(0.92);
-    } else {
-      window.addEventListener("scroll", req, { passive: true });
-      const tw = () => {
-        if (progress > 0.6) drawStars();
-        rafId = requestAnimationFrame(tw);
-      };
-      tw();
-      onScroll();
-    }
+    let frame = 0;
+    const req = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; onScroll(); });
+    };
     const onResize = () => {
       sizeStars();
-      onScroll();
+      if (!reduce) req();
     };
+
+    sizeStars();
+    if (reduce) {
+      apply(0);
+    } else {
+      window.addEventListener("scroll", req, { passive: true });
+      onScroll();
+    }
     window.addEventListener("resize", onResize);
 
     return () => {
       window.removeEventListener("scroll", req);
       window.removeEventListener("resize", onResize);
-      if (rafId) cancelAnimationFrame(rafId);
+      if (frame) cancelAnimationFrame(frame);
+      intro.inert = false;
     };
-  }, []);
+  }, [reduce]);
 
   return (
     <div className="pf">
       <SiteNav />
 
       {/* JOURNEY */}
-      <div className="journey" id="top">
+      <div className={"journey" + (reduce ? " still" : "")} id="top">
         <div className="stage">
-          <div className="scene" id="s-mays" style={{ backgroundImage: `url(${S.journey.mays})` }} />
-          <div className="scene" id="s-phl" style={{ backgroundImage: `url(${S.journey.philly})` }} />
-          <div className="scene" id="s-nyc" style={{ backgroundImage: `url(${S.journey.nyc})` }} />
+          <div className="scene" id="s-mays" />
+          <div className="scene" id="s-phl" />
+          <div className="scene" id="s-nyc" />
           <canvas className="stars" id="stars" />
           <div className="floor" />
           <div className="vign" />
@@ -234,6 +235,7 @@ export default function Home() {
               <Link className="btn ghost" to={sectionLink("contact")}>Contact me</Link>
             </div>
             <p className="avail">{S.availability}</p>
+            {reduce && <p className="still-route mono">Mays Landing → Philadelphia → New York</p>}
           </div>
 
           <div className="labels" aria-hidden="true">
@@ -242,8 +244,8 @@ export default function Home() {
             <div className="label" id="lb-nyc"><div className="city">New York</div><div className="sub">Where I’m headed</div></div>
           </div>
 
-          <div className="cue" id="cue"><span className="dot" />Scroll</div>
-          <div className="pbar" id="pbar" />
+          <div className="cue" id="cue" aria-hidden="true"><span className="dot" />Scroll</div>
+          <div className="pbar" id="pbar" aria-hidden="true" />
         </div>
       </div>
 
@@ -273,7 +275,20 @@ export default function Home() {
 
           <div className="story">
             <div className="portrait">
-              <img src={S.headshot} alt="Ra’Mar Wilson" />
+              <picture>
+                <source type="image/avif" srcSet="/portrait/ramar-700.avif 700w, /portrait/ramar-1050.avif 1050w" sizes="(min-width: 880px) 420px, 92vw" />
+                <source type="image/webp" srcSet="/portrait/ramar-700.webp 700w, /portrait/ramar-1050.webp 1050w" sizes="(min-width: 880px) 420px, 92vw" />
+                <img
+                  src="/portrait/ramar-700.jpg"
+                  srcSet="/portrait/ramar-700.jpg 700w, /portrait/ramar-1050.jpg 1050w"
+                  sizes="(min-width: 880px) 420px, 92vw"
+                  width="1050"
+                  height="1575"
+                  alt="Ra’Mar Wilson"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
               <div className="tag"><span className="mono">Mays Landing → NYC</span></div>
             </div>
             <div>
@@ -307,6 +322,26 @@ export default function Home() {
               <div className="stat" key={i}><div className="n">{m.n}</div><div className="l">{m.l}</div></div>
             ))}
           </div>
+        </div></section>
+
+        {/* 2026 — YEAR IN REVIEW */}
+        <section className="blk yr" aria-labelledby="yr-h"><div className="wrap">
+          <Link className={"yr-card" + (YEAR_PHOTO ? " has-photo" : "")} to={year2026.path} onClick={trackClick("wrapped_feature_clicked", { location: "home" })}>
+            <span className="yr-year" aria-hidden="true"><span>20</span><span>26</span></span>
+            <span className="yr-body">
+              <span className="yr-k">{year2026.kicker}</span>
+              <h2 className="yr-words" id="yr-h">
+                {year2026.words.map((w, i) => <span className={"wd" + i} key={w}>{w} </span>)}
+              </h2>
+              <span className="yr-theme">{year2026.theme}</span>
+              <span className="yr-go">Read the year <span aria-hidden="true">→</span></span>
+            </span>
+            {YEAR_PHOTO && (
+              <span className="yr-photo" aria-hidden="true">
+                <img src={YEAR_PHOTO.src} alt="" width={YEAR_PHOTO.width} height={YEAR_PHOTO.height} loading="lazy" decoding="async" />
+              </span>
+            )}
+          </Link>
         </div></section>
 
         <div className="seam" />
@@ -357,23 +392,15 @@ export default function Home() {
         {/* EXPERIENCE */}
         <section className="blk" id="experience"><div className="wrap">
           <div className="sec-top"><h2 className="lbl">Experience</h2><span className="rule" /><span className="r">Roles &amp; communities</span></div>
-          {reduceMotion ? (
-            <div className="xpgrid">
-              {roles.map((r, i) => <ExpCard r={r} key={i} />)}
-            </div>
-          ) : (
-            <div className="xpmarquee">
-              <div className="xptrack">
-                {[...roles, ...roles].map((r, i) => <ExpCard r={r} key={i} />)}
-              </div>
-            </div>
-          )}
+          <ul className="xpgrid" aria-label="Roles">
+            {roles.map((r) => <ExpCard r={r} key={`${r.org}|${r.role}`} />)}
+          </ul>
           {communities.length > 0 && (
             <div className="communities">
-              <span className="clabel">Communities</span>
-              <div className="cbadges">
-                {communities.map((c, i) => <span className="cbadge" key={i}>{c.org}</span>)}
-              </div>
+              <span className="clabel" aria-hidden="true">Communities</span>
+              <ul className="cbadges" aria-label="Communities">
+                {communities.map((c) => <li className="cbadge" key={c.org}>{c.org}</li>)}
+              </ul>
             </div>
           )}
         </div></section>

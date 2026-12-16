@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:public": "WRAPPED_DRAFTS=off vite build",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "check:public": "npm run build:public && node scripts/check-public-bundle.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "predeploy": "npm run build",

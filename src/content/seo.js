@@ -34,6 +34,22 @@ export const ROUTES = {
     imageAlt: "Ra’Mar Wilson",
     jsonLd: { "@context": "https://schema.org", ...person },
   },
+  "/2026": {
+    title: "Fail. Grow. Conquer. — Ra’Mar Wilson’s 2026",
+    description:
+      "Ra’Mar Wilson’s 2026 in eight chapters: a final semester, One More Day, the Class of 2026, starting over with Bontro, and getting 0.001% better every day.",
+    image: "/og/2026.jpg",
+    imageAlt: "Fail. Grow. Conquer. — Ra’Mar Wilson, 2026",
+    jsonLd: {
+      "@context": "https://schema.org",
+      "@type": "CreativeWork",
+      name: "Fail. Grow. Conquer.",
+      description: "Ra’Mar Wilson’s 2026, a year in review.",
+      url: `${ORIGIN}/2026`,
+      inLanguage: "en",
+      author: { "@type": "Person", "@id": `${ORIGIN}/#person`, name: "Ra’Mar Wilson", url: `${ORIGIN}/` },
+    },
+  },
   "/poetry": {
     title: "No Clean Version — Poetry by Ra’Mar Wilson",
     description:
