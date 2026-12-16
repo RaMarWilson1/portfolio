@@ -7,20 +7,10 @@ import { overlayStrings } from "../src/wrapped/strings.js";
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const publicText = JSON.stringify(story).toLowerCase();
 
-test("public layer never mentions material that stays private", () => {
-  // Generic terms only; the exact private lines are checked against the overlay below.
-  for (const word of ["basement", "sister", "gina", "depress", "suicid", "rejection", "screamed", "subscription", "championship", "wife", "made it", ".mp4", ".vtt", "room"]) {
-    // The newsletter title “Still in the basement. Still building.” is public; nothing else may mention it.
-    if (word === "basement") {
-      assert.equal(
-        publicText.match(/(?<![-/])basement/g)?.length, // the link slug aside
-        1,
-        "only the public newsletter title mentions the basement",
-      );
-      continue;
-    }
-    assert.equal(publicText.includes(word), false, word);
-  }
+test("the published page never includes excluded material", () => {
+  for (const word of ["sister", "gina", "depress", "suicid", "wife", ".mp4", ".vtt", "room.", "dancing", "paypal", "stripe", "$"]) assert.equal(publicText.includes(word), false, word);
+  // The newsletter title “Still in the basement. Still building.” is public; nothing else may mention it.
+  assert.equal(publicText.match(/(?<![-/])basement/g)?.length, 1, "only the public newsletter title mentions the basement (its link slug aside)");
 });
 
 test("no line from the private overlay appears in the public layer (when the overlay exists locally)", async (t) => {
@@ -38,27 +28,20 @@ test("no line from the private overlay appears in the public layer (when the ove
   assert.deepEqual(leaks, []);
 });
 
-test("every private slot is empty in the public layer", () => {
-  assert.deepEqual(story.semester.lines, []);
-  assert.equal(story.semester.early, undefined);
-  assert.deepEqual(story.omd.lines, []);
-  assert.equal(story.omd.photo, null);
-  assert.equal(story.court, null);
-  assert.equal(story.graduation.photo, null);
-  assert.deepEqual(story.next.lines, []);
-  assert.equal(story.next.photo, null);
-  assert.deepEqual(story.evolution.lines, []);
-  assert.deepEqual(story.evolution.before, []);
-  assert.equal(story.milestones.appStore, null);
-  assert.deepEqual(story.poetry.lines, []);
-  assert.deepEqual(story.life.photos, []);
-  assert.equal(story.launch, null);
-  assert.equal(story.spotlight, null);
-  assert.deepEqual(story.finale.lines, []);
-  assert.equal(story.letter.letter, null);
+test("the approved experience is complete", () => {
+  assert.equal(story.graduation.photo.src, "/wrapped/2026/graduation-tree.webp");
+  assert.ok(story.court.photo && story.court.title);
+  assert.equal(story.life.photos.length, 3);
+  assert.equal(story.evolution.before.length, 2);
+  assert.equal(story.milestones.appStore.rejections, 5);
+  assert.equal(story.milestones.appStore.date, "July 17, 2026.");
+  assert.equal(story.launch.day, 4);
+  assert.equal(story.spotlight.date, "December 2026", "first customer stays month-only until verified");
+  assert.equal(story.letter.letter.salutation, "Dear future me,");
+  assert.equal(mergeStory(story, {}).hasDrafts, false, "an empty overlay is not a review build");
 });
 
-test("public images are already-public site assets, each used once", () => {
+test("public images exist, are used once, and carry no metadata", () => {
   const srcs = [];
   const walk = (v) => {
     if (Array.isArray(v)) v.forEach(walk);
@@ -68,9 +51,16 @@ test("public images are already-public site assets, each used once", () => {
     }
   };
   walk(story);
-  for (const s of srcs) assert.match(s, /^\/projects\/[a-z-]+\.jpg$/, s);
-  assert.equal(new Set(srcs).size, srcs.length, "no screenshot appears twice");
-  for (const s of srcs) assert.ok(readdirSync(new URL("../public/projects/", import.meta.url)).includes(s.split("/").pop()), s);
+  assert.equal(new Set(srcs).size, srcs.length, "no image appears twice");
+  for (const s of srcs) {
+    assert.match(s, /^\/(projects\/[a-z-]+\.jpg|wrapped\/2026\/[a-z-]+\.webp)$/, s);
+    const buf = readFileSync(new URL("../public" + s, import.meta.url));
+    if (s.endsWith(".webp")) {
+      const head = buf.subarray(0, 64).toString("latin1");
+      assert.ok(!/EXIF|XMP /.test(buf.toString("latin1")), s + " has metadata");
+      assert.match(head, /^RIFF....WEBP/s, s);
+    }
+  }
 });
 
 test("One More Day uses the verified member count (90+)", () => {
@@ -80,9 +70,9 @@ test("One More Day uses the verified member count (90+)", () => {
   assert.doesNotMatch(publicText, /\b100 users\b/);
 });
 
-test("no December day is claimed without a record", () => {
-  // Unverified December days are shown as the month only, and only privately.
-  assert.doesNotMatch(publicText, /december \d/);
+test("December: the launch keeps its day, the first customer stays month-only", () => {
+  assert.equal(story.launch.date, "December 4, 2026");
+  assert.doesNotMatch(story.spotlight.date, /\d{1,2},/);
   assert.equal(story.opening.asOf, undefined);
 });
 
@@ -113,17 +103,13 @@ test("removed content stays removed", () => {
 });
 
 test("mergeStory: overlay replaces per field, public layer stays untouched", () => {
-  const merged = mergeStory(story, {
-    graduation: { photo: "x" },
-    launch: { name: "n" },
-  });
+  const base = { a: { x: 1, y: 2 }, b: null };
+  const merged = mergeStory(base, { a: { x: 3 }, b: { z: 1 } });
   assert.equal(merged.hasDrafts, true);
-  assert.equal(merged.graduation.photo, "x");
-  assert.equal(merged.graduation.headline, story.graduation.headline);
-  assert.equal(story.graduation.photo, null, "base object not mutated");
-  assert.deepEqual(merged.launch, { name: "n" }, "a section that is private as a whole comes from the overlay");
-  assert.equal(merged.spotlight, null);
-  assert.equal(mergeStory(story, null).hasDrafts, false);
+  assert.deepEqual(merged.a, { x: 3, y: 2 });
+  assert.deepEqual(merged.b, { z: 1 }, "a section that is null in the base comes whole from the overlay");
+  assert.equal(base.a.x, 1, "base object not mutated");
+  assert.equal(mergeStory(base, null).hasDrafts, false);
 });
 
 test("overlayStrings collects text and media, not structural keys", () => {
