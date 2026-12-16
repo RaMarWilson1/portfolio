@@ -215,7 +215,7 @@
 .w2-ms-approved{opacity:0}
 .w2-ms-big{margin:0;font-weight:800;letter-spacing:-.055em;line-height:.85;font-size:clamp(68px,17vw,260px)}
 .w2-ms-approved .w2-voice{margin-top:22px}
-.w2-ms-date{margin:26px 0 0;color:var(--ink)}
+.w2-ms-date{margin:0 0 18px;color:var(--ink)}
 .w2-ms.still{height:auto}
 .w2-ms.still .w2-ms-stage{position:relative;height:auto;display:block;padding:0}
 .w2-ms.still .w2-ms-rej,.w2-ms.still .w2-ms-approved{position:relative;opacity:1;padding:100px 20px}
@@ -259,6 +259,7 @@
 .w2-cal-col{display:flex;flex-direction:column;will-change:transform}
 .w2-cal-col span{display:block;height:1em;line-height:1}
 .w2-cal-y{font-size:.32em;letter-spacing:-.02em;color:var(--rust)}
+.w2-cal-day{color:var(--ink)}
 .w2-launch-h{margin:18px 0 0;font-weight:800;letter-spacing:-.04em;line-height:.95;font-size:clamp(40px,6vw,92px);display:flex;flex-wrap:wrap;gap:0 .28em}
 .w2-launch-h span{display:inline-block}
 .w2-launch-l{color:var(--rust)}

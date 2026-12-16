@@ -31,7 +31,7 @@ src/wrapped/
 | 5   | Class of 2026 `#class-of-2026`                           | May 13              | navy         | the words become a window onto the photograph (the benchmark)                           |
 | 6   | So, what’s next? `#whats-next`                           | May – August        | paper        | a reading light moves down the three summer newsletter titles                           |
 | 7   | BookBetter → Bontro `#bookbetter-to-bontro`              | early 2026 → summer | navy         | strike-through, then Bontro wipes across the March screens                              |
-| 8   | App Store `#six-times` (private)                         | summer              | coral → gold | the counter, then the field flips                                                       |
+| 8   | App Store `#app-store` (private)                         | summer              | coral → gold | the counter, then the field flips                                                       |
 | 9   | No Clean Version `#no-clean-version`                     | September 30        | paper        | a focus pull: “Smudge” sharpens as you reach it                                         |
 | 10  | Everything in between `#everything-in-between` (private) | year-wide           | court navy   | the spread assembles itself from scattered prints                                       |
 | 11  | December (private)                                       | December            | paper        | the calendar rolls through the months and stops on the last                             |

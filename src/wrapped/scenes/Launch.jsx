@@ -42,6 +42,7 @@ function LaunchScene({ l, still, drafts }) {
                   ))}
                 </motion.span>
               </span>
+              {l.day && <span className="w2-cal-day">{l.day}</span>}
               <span className="w2-cal-y">2026</span>
             </p>
             <h2 id="w2-launch-h" className="w2-launch-h">

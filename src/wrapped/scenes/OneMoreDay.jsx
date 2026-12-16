@@ -59,6 +59,7 @@ export default function OneMoreDay({ d, still, drafts }) {
           </p>
           {d.lines?.length > 0 && (
             <div className={"w2-omd-lines" + draftCls(drafts)}>
+              {d.date && <p className="w2-date light">{d.date}</p>}
               {d.lines.map((t, i) => (
                 <p key={t} className={i ? "w2-voice on-dark" : "w2-omd-drop"}>
                   {t}
