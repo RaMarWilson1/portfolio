@@ -36,7 +36,7 @@ test("the page doesn't claim the rest of December happened", () => {
 
 test("public content never mentions material the brief keeps private", () => {
   const text = JSON.stringify(content).toLowerCase();
-  for (const word of ["basement", "sister", "gina", "depress", "suicid", "rejection", "screamed", "subscription", "championship", "wife"]) {
+  for (const word of ["basement", "sister", "gina", "depress", "suicid", "rejection", "screamed", "subscription", "championship", "wife", "made it"]) {
     assert.equal(text.includes(word), false, word);
   }
 });
@@ -108,13 +108,34 @@ test("share: native sheet, cancel, clipboard fallback, total failure", async () 
   assert.equal(shareMessage("cancelled", data.url), "");
 });
 
-test("every act plate exists in AVIF, WebP and JPEG", async () => {
-  const { existsSync } = await import("node:fs");
-  for (const [k, part] of Object.entries(meta.parts)) {
-    for (const ext of ["avif", "webp", "jpg"]) assert.ok(existsSync(new URL(`../public${part.plate}.${ext}`, import.meta.url)), `${k} ${ext}`);
-    assert.ok(part.place && part.label, k);
+test("acts are established by dated archive material, not the homepage locations", () => {
+  const text = JSON.stringify(meta);
+  assert.doesNotMatch(text, /journey\//, "no homepage journey plates in Wrapped");
+  assert.doesNotMatch(text, /Philadelphia skyline|Wikimedia|Music/);
+  for (const [k, act] of Object.entries(meta.acts)) {
+    assert.ok(act.items.length > 0, `${k} has archive items`);
+    for (const it of act.items) {
+      assert.ok(it.date && /2026/.test(it.date), `${k}/${it.id} carries a 2026 date`);
+      if (it.kind !== "text") assert.ok(it.src && it.alt, `${k}/${it.id} image has src + alt`);
+    }
   }
-  assert.ok(meta.credits.some((c) => /Wikimedia/.test(c.names.join(" "))), "plates are attributed");
+  assert.ok(meta.home.length >= 3 && meta.home.every((it) => /2026/.test(it.date)), "homepage frames are dated 2026 items");
+});
+
+test("archive items appear in date order and drafts replace by id", () => {
+  const y = resolveYear(content, { meta: { acts: { grow: { items: [{ id: "class", kind: "photo", when: "2026-05", date: "May 2026", label: "g", src: "/g.webp", alt: "g" }, { kind: "text", when: "2026-01", date: "Jan 2026", label: "x", text: "early" }] } } } });
+  const items = y.acts.grow.items;
+  assert.equal(items[0].text, "early");
+  assert.equal(items.find((i) => i.id === "class").kind, "photo");
+  assert.ok(items.find((i) => i.id === "class").draft);
+  const whens = items.filter((i) => i.when).map((i) => i.when);
+  assert.deepEqual(whens, [...whens].sort());
+});
+
+test("chapters run in chronological order and Conquer is still building", () => {
+  assert.deepEqual(chapters.map((c) => c.id), ["fail", "class-of-2026", "starting-over", "one-more-day", "remember-to-live", "realization", "still-building", "dear-future-me"]);
+  assert.equal(chapters.find((c) => c.id === "still-building").part, "conquer");
+  assert.equal(chapters.find((c) => c.id === "realization").part, "grow");
 });
 
 test("video blocks need a source and a title; public content has none", () => {
@@ -125,4 +146,14 @@ test("video blocks need a source and a title; public content has none", () => {
 
 test("at most one sticky aside is honoured per chapter in public content", () => {
   for (const ch of chapters) assert.ok(ch.blocks.filter((b) => b.aside).length <= 1, ch.id);
+});
+
+test("no photograph or screenshot appears twice in the public experience", () => {
+  const y = resolveYear(content, null);
+  const seen = new Map();
+  const add = (src, where) => src && seen.set(src, [...(seen.get(src) || []), where]);
+  for (const [k, a] of Object.entries(y.acts)) a.items.forEach((i) => add(i.src, "act:" + k));
+  for (const ch of y.chapters) for (const b of ch.blocks) { add(b.src, ch.id); add(b.image?.src, ch.id); (b.items || []).forEach((i) => add(i.src, ch.id)); }
+  const dups = [...seen].filter(([, w]) => w.length > 1);
+  assert.deepEqual(dups, []);
 });

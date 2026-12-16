@@ -89,7 +89,34 @@ export function resolveYear(base, draft = null) {
     for (const k of ["kicker", "title", "lede"]) if (nonEmpty(d[k])) head[k] = d[k];
     return { ...ch, ...head, blocks, draftHead: Object.keys(head).length > 0 };
   });
-  return { ...base.meta, ...(overlay?.meta || {}), chapters, hasDrafts: !!overlay };
+  const meta = { ...base.meta, ...(overlay?.meta || {}) };
+  meta.acts = resolveActs(base.meta.acts, overlay?.meta?.acts);
+  meta.home = resolveActs({ home: { items: base.meta.home || [] } }, { home: { items: overlay?.meta?.home || [] } }).home.items;
+  return { ...meta, chapters, hasDrafts: !!overlay };
+}
+
+// Acts: each opens on a spread of dated archive items. Draft items replace
+// public ones with the same `id`, or join them; all are shown in date order
+// (`when` = "YYYY-MM", undated items keep their written position at the end).
+function resolveActs(base = {}, draft = {}) {
+  const out = {};
+  for (const key of new Set([...Object.keys(base || {}), ...Object.keys(draft || {})])) {
+    const b = base?.[key] || {};
+    const d = draft?.[key] || {};
+    let items = (b.items || []).map((it, i) => ({ ...it, _i: i }));
+    for (const it of d.items || []) {
+      const at = it.id ? items.findIndex((x) => x.id === it.id) : -1;
+      if (at > -1) items[at] = { ...it, draft: true, _i: items[at]._i };
+      else items.push({ ...it, draft: true, _i: 1000 + items.length });
+    }
+    items = items
+      .filter((it) => (it.kind === "text" ? nonEmpty(it.text) : hasImage(it)))
+      .sort((x, y) => (x.when || "9999").localeCompare(y.when || "9999") || x._i - y._i)
+      .map(({ _i, ...it }) => it);
+    const epigraph = d.epigraph ? { ...d.epigraph, draft: true } : b.epigraph;
+    out[key] = { ...b, ...d, items, epigraph };
+  }
+  return out;
 }
 
 /** Every human-readable string and media path in an overlay — used to prove none reach a public bundle. */

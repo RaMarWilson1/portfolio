@@ -49,15 +49,8 @@ A private page for adding photos, poems, No Clean Version settings, and experien
 - Photos: up to 25 MB, never overwrite an existing file. Location and camera metadata are removed in the browser before upload; HEIC is converted to JPEG where the browser can decode it (Safari). If a batch fails part-way, the files already uploaded are removed from the selection so a retry doesn’t collide.
 - Experience entries in `site.js` are the seed; a Studio entry with the same organization + role overrides one. Seed entries aren’t listed in Studio.
 - Studio refuses to run on preview deployments unless `STUDIO_ON_PREVIEW=1`: Vercel gives previews the same Blob token and password as production, so any branch’s code could otherwise write to the live site’s content.
-- Rate limits on sign-in and writes are **per serverless instance** — best effort, not distributed. Real protection is a Vercel Firewall rule (not created yet; needs the owner’s go-ahead):
-
-  ```sh
-  vercel firewall rules add "Studio login" \
-    --condition '{"type":"path","op":"eq","value":"/api/studio-login"}' \
-    --condition '{"type":"method","op":"eq","value":"POST"}' \
-    --action rate_limit --rate-limit-window 600 --rate-limit-requests 10 \
-    --rate-limit-keys ip --rate-limit-action deny --yes
-  ```
+- Rate limits in the code are **per serverless instance** (best effort). The real ceiling is a Vercel Firewall rule, live since 2026-12-16: `POST /api/studio-login` is limited to 10 requests per IP per 10 minutes, answering 429 (which the login screen already explains). A normal sign-in is one request, and the app locks an IP after 5 wrong passwords first, so the rule only matters for distributed guessing.
+- `ADMIN_UPLOAD_SECRET` is scoped to Production only, so Studio can’t sign in on previews. `BLOB_READ_WRITE_TOKEN` stays on Preview because the public gallery, poetry and experience reads need it to list content.
 
 ## Adding a page
 

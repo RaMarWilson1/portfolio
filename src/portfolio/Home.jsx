@@ -9,7 +9,12 @@ import { trackClick } from "../lib/analytics";
 import BlobImage from "../lib/BlobImage";
 import { episodeAria, episodeLabel, inSeries } from "../lib/ncv";
 import { usePrefersReducedMotion } from "../lib/useReducedMotion";
-import { meta as year2026 } from "../wrapped/2026/content";
+import year2026Content, { meta as year2026 } from "../wrapped/2026/content";
+import { resolveYear } from "../wrapped/resolve";
+// Private review overlay locally; null in every public build (vite.config.js).
+import year2026Draft from "virtual:wrapped-private/2026";
+
+const YEAR_FRAMES = resolveYear(year2026Content, year2026Draft).home;
 import "./portfolio.css";
 
 // "" = same-origin (this deployment's own /api). Override with VITE_API_URL for local dev.
@@ -341,17 +346,20 @@ export default function Home() {
               {year2026.words.map((w, i) => <span className={"w" + i} key={w}>{w} </span>)}
             </h2>
             <span className="yr-theme">{year2026.theme}</span>
-            <span className="yr-strip" aria-hidden="true">
-              {["fail", "grow", "conquer"].map((k, i) => (
-                <span className={"yr-frame f" + i} key={k}>
-                  <picture>
-                    <source type="image/avif" srcSet={year2026.parts[k].plate + ".avif"} />
-                    <source type="image/webp" srcSet={year2026.parts[k].plate + ".webp"} />
-                    <img src={year2026.parts[k].plate + ".jpg"} alt="" loading="lazy" decoding="async" />
-                  </picture>
-                  <span className="yr-frame-l">
-                    <b>{year2026.words[i]}</b> {year2026.parts[k].place}
-                  </span>
+            <span className="yr-archive" aria-hidden="true">
+              {YEAR_FRAMES.map((it, i) => (
+                <span className={"yr-item is-" + (it.kind || "photo") + " r" + i} key={it.id || i}>
+                  {it.kind === "text" ? (
+                    <span className="yr-index">
+                      <span className="yr-index-l">{it.label}</span>
+                      <span className="yr-index-t">{it.text}</span>
+                    </span>
+                  ) : (
+                    <span className="yr-print">
+                      <img src={it.src} alt="" width={it.width} height={it.height} loading="lazy" decoding="async" />
+                    </span>
+                  )}
+                  <span className="yr-stamp">{it.date}{it.kind !== "text" && it.label ? ` · ${it.label.replace(/ · screenshot$/, "")}` : ""}</span>
                 </span>
               ))}
             </span>

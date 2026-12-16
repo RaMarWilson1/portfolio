@@ -208,7 +208,10 @@
 
 /* closing */
 .wr-closing{display:flex;flex-direction:column;align-items:center;gap:26px;text-align:center;padding:clamp(100px,18vh,190px) clamp(20px,6vw,72px)}
-.wr-closing>.wr-kick{color:var(--pf-muted)}
+.wr-closing-words{margin:0;font-weight:800;letter-spacing:-.035em;line-height:1;font-size:clamp(30px,5vw,56px)}
+.wr-closing-words span:nth-child(1){color:var(--pf-muted)}
+.wr-closing-words span:nth-child(3){background:linear-gradient(120deg,var(--pf-gold),var(--pf-coral));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wr-closing-theme{margin:0;font-family:var(--pf-serif);font-style:italic;font-size:clamp(20px,2.6vw,28px);color:#E4E8F5}
 
 
 /* photographs: fixed frame, the picture pushes in inside it */
@@ -242,29 +245,46 @@
 .wr-toc a:hover{color:var(--pf-gold)}
 .wr-toc .wr-num{font-family:var(--pf-mono);font-size:10.5px;letter-spacing:.1em}
 
-/* ── act plates: a place, a word rising off the floor, a lower third ── */
-.wr-plate{position:relative;height:170vh;height:170svh}
-.wr-plate-stage{position:sticky;top:0;height:100vh;height:100dvh;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.wr-plate-img{position:absolute;inset:0;will-change:transform;transform-origin:50% 60%}
-.wr-plate-img img{width:100%;height:100%;object-fit:cover;display:block}
-.wr-plate-shade{position:absolute;inset:0;background:
-  linear-gradient(180deg,rgba(7,10,24,.94) 0%,rgba(7,10,24,.35) 28%,rgba(7,10,24,.4) 62%,rgba(7,10,24,.96) 100%),
-  radial-gradient(120% 80% at 50% 50%,transparent 40%,rgba(4,6,16,.55) 100%)}
-.wr-plate.is-fail .wr-plate-img img{filter:saturate(.55) brightness(.8)}
-.wr-plate.is-grow .wr-plate-img img{filter:saturate(.85) brightness(.85)}
-.wr-plate.is-conquer .wr-plate-img img{filter:saturate(1.05) brightness(.9)}
-.wr-plate-copy{position:relative;text-align:center;padding:0 16px}
-.wr-plate-copy .wr-kick{color:rgba(238,241,250,.8);text-shadow:0 2px 12px rgba(0,0,0,.6)}
-.wr-part-word{margin:14px 0 0;font-weight:800;letter-spacing:-.05em;line-height:.85;font-size:clamp(56px,17vw,260px);white-space:nowrap;padding-bottom:.06em;
-  transform-origin:50% 100%;text-shadow:0 10px 60px rgba(0,0,0,.45)}
-.wr-plate.is-fail .wr-part-word{color:#C3CAE2}
-.wr-plate.is-grow .wr-part-word{color:var(--pf-ink)}
-.wr-plate.is-conquer .wr-part-word{background:linear-gradient(120deg,var(--pf-gold),var(--pf-coral));-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 10px 40px rgba(0,0,0,.45))}
-.wr-lower{position:absolute;left:clamp(20px,6vw,72px);bottom:clamp(28px,8vh,80px);margin:0;display:flex;flex-direction:column;gap:6px;padding-left:14px;border-left:2px solid var(--pf-gold)}
-.wr-lower-place{font-weight:800;font-size:clamp(18px,2.2vw,24px);letter-spacing:-.01em}
-.wr-lower-note{font-family:var(--pf-mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(238,241,250,.78)}
-.wr-plate.still{height:auto}
-.wr-plate.still .wr-plate-stage{position:relative;height:78vh;min-height:420px}
+/* ── the archive: prints and index cards on a table ──────────────────
+   Wrapped's own look. Photographs and screenshots are prints with a paper
+   border; newsletter issues and poems are index cards. Every item is stamped
+   with its real date. */
+.wr-print{position:relative;background:#F1ECE2;padding:7px;border-radius:3px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 24px 50px rgba(0,0,0,.5),0 4px 10px rgba(0,0,0,.35)}
+.wr-print img{display:block;width:100%;height:100%;object-fit:cover;border-radius:1px}
+.wr-card{background:#F1ECE2;color:#141A2E;border-radius:3px;padding:16px 16px 18px;min-height:150px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 24px 50px rgba(0,0,0,.5),0 4px 10px rgba(0,0,0,.35);
+  background-image:repeating-linear-gradient(180deg,transparent 0 23px,rgba(20,26,46,.07) 23px 24px);background-position:0 42px}
+.wr-card-label{margin:0;font-family:var(--pf-mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#B4472F;border-bottom:1px solid rgba(180,71,47,.35);padding-bottom:9px}
+.wr-card-text{margin:0;font-family:var(--pf-serif);font-size:19px;line-height:1.25;color:#141A2E;text-wrap:balance}
+.wr-item{margin:0}
+.wr-stamp{margin-top:9px;display:flex;flex-wrap:wrap;gap:3px 10px;font-family:var(--pf-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--pf-muted)}
+.wr-stamp-date{color:var(--pf-gold)}
+
+/* act openers: the whole phrase, this act's word lit, the archive below */
+.wr-act{position:relative;padding:clamp(110px,18vh,200px) clamp(20px,6vw,72px) clamp(70px,12vh,130px);max-width:1240px;margin:0 auto;
+  border-top:1px solid var(--pf-line)}
+.wr-act-head{max-width:980px}
+.wr-act-words{margin:14px 0 0;font-weight:800;letter-spacing:-.045em;line-height:.9;font-size:clamp(46px,10.5vw,150px);display:flex;flex-wrap:wrap;gap:0 .22em}
+.wr-act-words span{color:rgba(238,241,250,.13);transition:color .4s}
+.wr-act-words span.on{color:var(--pf-ink)}
+.wr-act.is-conquer .wr-act-words span.on{background:linear-gradient(120deg,var(--pf-gold),var(--pf-coral));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wr-act-epi{margin:30px 0 0;max-width:40ch}
+.wr-act-epi blockquote{margin:0}
+.wr-act-epi p{margin:0;font-family:var(--pf-serif);font-style:italic;font-size:clamp(22px,2.8vw,30px);line-height:1.35;color:#E4E8F5}
+.wr-act-epi figcaption{margin-top:12px;font-family:var(--pf-mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--pf-muted)}
+.wr-act-items{list-style:none;margin:clamp(50px,9vh,90px) 0 0;padding:0;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-start;gap:clamp(22px,3vw,40px) clamp(18px,2.6vw,36px)}
+.wr-act-li{flex:0 0 auto;width:clamp(150px,40vw,250px)}
+.wr-act-li.is-shot{width:clamp(220px,62vw,330px)}
+.wr-act-li.is-photo{width:clamp(150px,40vw,230px)}
+.wr-act-li:nth-child(even){margin-top:clamp(18px,4vh,46px)}
+.wr-act-motion{transform-origin:50% 100%;will-change:transform}
+.wr.is-still .wr-act-motion{will-change:auto}
+.wr-act-li .wr-draftnote{font-size:11px;margin-top:8px}
+@media(max-width:600px){.wr-act-items{gap:26px 14px}.wr-act-li,.wr-act-li.is-photo{width:calc(50% - 7px)}.wr-act-li.is-shot{width:92%;margin-left:2%}.wr-card-text{font-size:16px}.wr-card{min-height:120px;padding:13px}}
+
+/* chapter photographs share the print treatment */
+.wr-photo{background:#F1ECE2;padding:7px;border-radius:3px}
+.wr-photo .wr-photo-in{inset:7px;overflow:hidden;border-radius:1px}
 
 /* credits */
 .wr-credits{margin:8px 0 0;display:grid;grid-template-columns:1fr;gap:22px;max-width:560px;width:100%}

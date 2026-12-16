@@ -10,9 +10,11 @@ import { shareMessage, shareOrCopy } from "./share";
 import "../portfolio/portfolio.css";
 import "./wrapped.css";
 
-// Renders any year built by resolveYear() as a short documentary: a title card,
-// three acts that each open on a location plate, chapters paced as split
-// (text beside a held photo or film) or single-column, and end credits.
+// Renders any year built by resolveYear(): a title card, then one continuous
+// story. Each act (Fail. Grow. Conquer. — one idea, not three destinations)
+// opens on that stretch of the year's own archive, laid out like prints and
+// index cards on a table in date order. Chapters are paced as split (text
+// beside a held photo or film) or single-column, ending in a short sign-off.
 // Scroll drives every movement; nothing moves by itself or captures the scroll.
 // Two kinds of depth, on purpose:
 //   • photographs get a slow push-in inside their frame (the documentary move)
@@ -42,17 +44,6 @@ function Img({ it, eager = false, className, style }) {
       loading={eager ? "eager" : "lazy"}
       decoding="async"
     />
-  );
-}
-
-// A public photograph shipped as AVIF / WebP / JPEG (e.g. the journey plates).
-function Pic({ base, alt = "" }) {
-  return (
-    <picture>
-      <source type="image/avif" srcSet={base + ".avif"} />
-      <source type="image/webp" srcSet={base + ".webp"} />
-      <img src={base + ".jpg"} alt={alt} loading="lazy" decoding="async" />
-    </picture>
   );
 }
 
@@ -429,33 +420,89 @@ function Cover({ year, still }) {
   );
 }
 
-// An act opens on a location: the plate pushes in, the act's word rises off the
-// floor in perspective, and a lower third names the place.
-function PartPlate({ part, info, word, still }) {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const scale = useTransform(scrollYProgress, [0, 1], [1.24, 1.02]);
-  const rotateX = useTransform(scrollYProgress, [0.12, 0.45], [78, 0]);
-  const opacity = useTransform(scrollYProgress, [0.12, 0.36], [0, 1]);
-  const lower = useTransform(scrollYProgress, [0.3, 0.46], [0, 1]);
+// One archive item, as it might sit on a table: a photograph or screenshot as
+// a print with a paper border, or a newsletter issue / poem as an index card.
+// Every item carries its real date (just "2026" when the month isn't known).
+function ArchiveItem({ it, style, className = "" }) {
+  const isText = it.kind === "text";
   return (
-    <section className={"wr-plate is-" + part + (still ? " still" : "")} ref={ref} aria-label={`${info.label}: ${word}`}>
-      <div className="wr-plate-stage">
-        <motion.div className="wr-plate-img" style={still ? undefined : { scale }}>
-          {info.plate && <Pic base={info.plate} />}
-        </motion.div>
-        <div className="wr-plate-shade" aria-hidden="true" />
-        <div className="wr-plate-copy wr-persp">
-          <p className="wr-kick">{info.label}</p>
-          <motion.p className="wr-part-word" style={still ? undefined : { rotateX, opacity }}>
-            {word}
-          </motion.p>
+    <figure className={"wr-item is-" + (it.kind || "photo") + (it.draft ? " is-draft" : "") + " " + className} style={style}>
+      {isText ? (
+        <div className="wr-card">
+          <p className="wr-card-label">{it.label}</p>
+          <p className="wr-card-text">{it.text}</p>
         </div>
-        <motion.p className="wr-lower" style={still ? undefined : { opacity: lower }}>
-          <span className="wr-lower-place">{info.place}</span>
-          {info.note && <span className="wr-lower-note">{info.note}</span>}
-        </motion.p>
+      ) : (
+        <div className="wr-print" style={it.width && it.height ? { aspectRatio: `${it.width} / ${it.height}` } : undefined}>
+          <Img it={it} />
+        </div>
+      )}
+      <figcaption className="wr-stamp">
+        {it.date && <span className="wr-stamp-date">{it.date}</span>}
+        {!isText && it.label && <span>{it.label}</span>}
+      </figcaption>
+    </figure>
+  );
+}
+
+// Each item rises from depth onto the table, in date order.
+function ActItem({ it, i, n, progress, still }) {
+  const tilt = [-3.2, 2.4, -1.6, 2.8, -2.2, 1.4][i % 6];
+  const a = 0.05 + (i / Math.max(n, 1)) * 0.5;
+  const z = useTransform(progress, [a, a + 0.32], [-520, 0]);
+  const y = useTransform(progress, [a, a + 0.32], [90, 0]);
+  const rotateX = useTransform(progress, [a, a + 0.32], [38, 0]);
+  const opacity = useTransform(progress, [a, a + 0.18], [0, 1]);
+  return (
+    <li className={"wr-act-li is-" + (it.kind || "photo")}>
+      <motion.div style={still ? { rotate: tilt } : { z, y, rotateX, opacity, rotate: tilt }} className="wr-act-motion">
+        <ArchiveItem it={it} />
+      </motion.div>
+      {it.draft && it.note && <p className="wr-draftnote"><span className="wr-draftnote-k">Draft</span><span className="wr-draftnote-t">{it.note}</span></p>}
+    </li>
+  );
+}
+
+// An act is a moment in one continuous idea, not a destination: the whole
+// phrase is shown with this act's word lit, over that stretch of the year's
+// own archive, and (where there is one) a line in Ra’Mar’s own words.
+function ActOpener({ part, act, words, index, still }) {
+  const ref = useRef(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 85%", "center 45%"] });
+  const items = act.items || [];
+  return (
+    <section className={"wr-act is-" + part} ref={ref} aria-label={`${act.label}: ${words[index]}`}>
+      <div className="wr-act-head">
+        <p className="wr-kick">{act.label}</p>
+        <p className="wr-act-words" aria-hidden="true">
+          {words.map((w, i) => (
+            <span key={w} className={i === index ? "on" : undefined}>
+              {w}
+            </span>
+          ))}
+        </p>
+        {act.epigraph && (
+          <figure className={"wr-act-epi" + (act.epigraph.draft ? " is-draft" : "")}>
+            <blockquote>
+              <p>{act.epigraph.text}</p>
+            </blockquote>
+            <figcaption>{act.epigraph.cite}</figcaption>
+            {act.epigraph.draft && act.epigraph.note && (
+              <p className="wr-draftnote">
+                <span className="wr-draftnote-k">Draft · needs your approval</span>
+                <span className="wr-draftnote-t">{act.epigraph.note}</span>
+              </p>
+            )}
+          </figure>
+        )}
       </div>
+      {items.length > 0 && (
+        <ol className="wr-act-items wr-persp" aria-label={`From the archive, ${act.label.toLowerCase()}`}>
+          {items.map((it, i) => (
+            <ActItem key={it.id || it.src || it.text} it={it} i={i} n={items.length} progress={scrollYProgress} still={still} />
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
@@ -627,15 +674,14 @@ export default function Wrapped({ year }) {
 
   let lastPart = null;
   const nodes = year.chapters.map((ch, i) => {
-    let plate = null;
-    if (ch.part && ch.part !== lastPart) {
-      const info = year.parts?.[ch.part] || { label: "", place: "" };
-      plate = <PartPlate key={"part-" + ch.part} part={ch.part} info={info} word={year.words[PART_ORDER.indexOf(ch.part)] || ch.part} still={still} />;
+    let opener = null;
+    if (ch.part && ch.part !== lastPart && year.acts?.[ch.part]) {
+      opener = <ActOpener key={"act-" + ch.part} part={ch.part} act={year.acts[ch.part]} words={year.words} index={PART_ORDER.indexOf(ch.part)} still={still} />;
     }
     lastPart = ch.part;
     return (
       <React.Fragment key={ch.id}>
-        {plate}
+        {opener}
         <Chapter ch={ch} index={i} total={total} next={year.chapters[i + 1]} still={still} />
       </React.Fragment>
     );
@@ -683,8 +729,10 @@ export default function Wrapped({ year }) {
         <Cover year={year} still={still} />
         {nodes}
         <section className="wr-closing" ref={closingRef} aria-labelledby="wr-closing-h">
-          <h2 id="wr-closing-h" className="wr-kick">
-            Credits
+          <h2 id="wr-closing-h" className="wr-closing-words">
+            {year.words.map((w) => (
+              <span key={w}>{w} </span>
+            ))}
           </h2>
           <Credits year={year} />
           <ShareButton year={year} className="wr-btn solid" location="closing" />
