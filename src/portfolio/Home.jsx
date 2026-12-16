@@ -9,12 +9,12 @@ import { trackClick } from "../lib/analytics";
 import BlobImage from "../lib/BlobImage";
 import { episodeAria, episodeLabel, inSeries } from "../lib/ncv";
 import { usePrefersReducedMotion } from "../lib/useReducedMotion";
-import year2026Content, { meta as year2026 } from "../wrapped/2026/content";
-import { resolveYear } from "../wrapped/resolve";
+import { meta as year2026 } from "../wrapped/2026/story";
 // Private review overlay locally; null in every public build (vite.config.js).
 import year2026Draft from "virtual:wrapped-private/2026";
 
-const YEAR_FRAMES = resolveYear(year2026Content, year2026Draft).home;
+// Private review build only: the graduation photograph behind the entry (null in public builds).
+const YEAR_PHOTO = year2026Draft?.home?.photo || null;
 import "./portfolio.css";
 
 // "" = same-origin (this deployment's own /api). Override with VITE_API_URL for local dev.
@@ -326,30 +326,21 @@ export default function Home() {
 
         {/* 2026 — YEAR IN REVIEW */}
         <section className="blk yr" aria-labelledby="yr-h"><div className="wrap">
-          <Link className="yr-card" to={year2026.path} onClick={trackClick("wrapped_feature_clicked", { location: "home" })}>
-            <span className="yr-k">{year2026.kicker}</span>
-            <h2 className="yr-words" id="yr-h">
-              {year2026.words.map((w, i) => <span className={"w" + i} key={w}>{w} </span>)}
-            </h2>
-            <span className="yr-theme">{year2026.theme}</span>
-            <span className="yr-archive" aria-hidden="true">
-              {YEAR_FRAMES.map((it, i) => (
-                <span className={"yr-item is-" + (it.kind || "photo") + " r" + i} key={it.id || i}>
-                  {it.kind === "text" ? (
-                    <span className="yr-index">
-                      <span className="yr-index-l">{it.label}</span>
-                      <span className="yr-index-t">{it.text}</span>
-                    </span>
-                  ) : (
-                    <span className="yr-print">
-                      <img src={it.src} alt="" width={it.width} height={it.height} loading="lazy" decoding="async" />
-                    </span>
-                  )}
-                  <span className="yr-stamp">{it.date}{it.kind !== "text" && it.label ? ` · ${it.label.replace(/ · screenshot$/, "")}` : ""}</span>
-                </span>
-              ))}
+          <Link className={"yr-card" + (YEAR_PHOTO ? " has-photo" : "")} to={year2026.path} onClick={trackClick("wrapped_feature_clicked", { location: "home" })}>
+            <span className="yr-year" aria-hidden="true"><span>20</span><span>26</span></span>
+            <span className="yr-body">
+              <span className="yr-k">{year2026.kicker}</span>
+              <h2 className="yr-words" id="yr-h">
+                {year2026.words.map((w, i) => <span className={"wd" + i} key={w}>{w} </span>)}
+              </h2>
+              <span className="yr-theme">{year2026.theme}</span>
+              <span className="yr-go">Read the year <span aria-hidden="true">→</span></span>
             </span>
-            <span className="yr-go">Read the year <span aria-hidden="true">→</span></span>
+            {YEAR_PHOTO && (
+              <span className="yr-photo" aria-hidden="true">
+                <img src={YEAR_PHOTO.src} alt="" width={YEAR_PHOTO.width} height={YEAR_PHOTO.height} loading="lazy" decoding="async" />
+              </span>
+            )}
           </Link>
         </div></section>
 

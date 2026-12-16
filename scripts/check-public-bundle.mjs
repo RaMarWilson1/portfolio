@@ -10,7 +10,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { overlayStrings } from "../src/wrapped/resolve.js";
+import { overlayStrings } from "../src/wrapped/strings.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const dist = join(root, "dist");
@@ -43,7 +43,7 @@ for (const year of readdirSync(wrappedDir).filter((d) => /^\d{4}$/.test(d))) {
   if (!existsSync(priv)) continue;
   checkedYears++;
   // Strings that are already public (site config, public content, renderer) are not leaks.
-  const publicText = ["src/content/site.js", `src/wrapped/${year}/content.js`, "src/wrapped/Wrapped.jsx"].map((p) => readFileSync(join(root, p), "utf8")).join("\n");
+  const publicText = ["src/content/site.js", `src/wrapped/${year}/story.js`].map((p) => readFileSync(join(root, p), "utf8")).join("\n");
 
   // 1. Draft text.
   const { default: draft } = await import(pathToFileURL(join(priv, "draft.js")).href);

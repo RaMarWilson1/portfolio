@@ -3,6 +3,7 @@
 
 import { list } from "@vercel/blob";
 import { allowRead } from "./_studio-auth.js";
+import { readsFromProduction, relayFromProduction } from "./_preview-read.js";
 
 // Only well-formed entries reach the page: a bad or hand-edited blob is skipped
 // rather than rendered as an empty card. Exported for tests.
@@ -29,6 +30,7 @@ export function toEntry(e, slug) {
 
 export default async function handler(req, res) {
   if (!allowRead(req, res)) return;
+  if (readsFromProduction()) return relayFromProduction(req, res, "experience");
   const { BLOB_READ_WRITE_TOKEN } = process.env;
   if (!BLOB_READ_WRITE_TOKEN) {
     console.error("experience: missing BLOB_READ_WRITE_TOKEN");

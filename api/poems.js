@@ -5,9 +5,11 @@
 // Reserved metadata (poetry/_*.json) is never returned as a poem.
 import { allowRead } from "./_studio-auth.js";
 import { loadPoetry } from "./_poetry.js";
+import { readsFromProduction, relayFromProduction } from "./_preview-read.js";
 
 export default async function handler(req, res) {
   if (!allowRead(req, res)) return;
+  if (readsFromProduction()) return relayFromProduction(req, res, "poems");
 
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     console.error("poems: missing BLOB_READ_WRITE_TOKEN");

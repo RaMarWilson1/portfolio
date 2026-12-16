@@ -50,7 +50,7 @@ A private page for adding photos, poems, No Clean Version settings, and experien
 - Experience entries in `site.js` are the seed; a Studio entry with the same organization + role overrides one. Seed entries aren’t listed in Studio.
 - Studio refuses to run on preview deployments unless `STUDIO_ON_PREVIEW=1`: Vercel gives previews the same Blob token and password as production, so any branch’s code could otherwise write to the live site’s content.
 - Rate limits in the code are **per serverless instance** (best effort). The real ceiling is a Vercel Firewall rule, live since 2026-12-16: `POST /api/studio-login` is limited to 10 requests per IP per 10 minutes, answering 429 (which the login screen already explains). A normal sign-in is one request, and the app locks an IP after 5 wrong passwords first, so the rule only matters for distributed guessing.
-- `ADMIN_UPLOAD_SECRET` is scoped to Production only, so Studio can’t sign in on previews. `BLOB_READ_WRITE_TOKEN` stays on Preview because the public gallery, poetry and experience reads need it to list content.
+- `ADMIN_UPLOAD_SECRET` is scoped to Production only, so Studio can’t sign in on previews. `BLOB_READ_WRITE_TOKEN` is still on Preview today. Vercel Blob has no read-only token (the static token and the OIDC connection can both write), so the safest setup is for previews to hold no Blob credential at all: when a preview has no token, `api/photos`, `api/poems` and `api/experience` read the same public JSON from production server-side (`api/_preview-read.js`; only allowlisted query keys are forwarded, no cookies or headers). That code is inert until the token is removed from the Preview environment.
 
 ## Adding a page
 

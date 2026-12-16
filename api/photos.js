@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { list } from "@vercel/blob";
 import { allowRead } from "./_studio-auth.js";
 import { probeImageSize } from "./_image-size.js";
+import { readsFromProduction, relayFromProduction } from "./_preview-read.js";
 
 const dimCache = new Map(); // `${pathname}|${size}` -> [w, h] | null (per warm instance)
 const keyOf = (b) => `${b.pathname}|${b.size}`;
@@ -65,6 +66,7 @@ function toPhoto(blob) {
 
 export default async function handler(req, res) {
   if (!allowRead(req, res)) return;
+  if (readsFromProduction()) return relayFromProduction(req, res, "photos", ["dims"]);
 
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     console.error("photos: missing BLOB_READ_WRITE_TOKEN");
