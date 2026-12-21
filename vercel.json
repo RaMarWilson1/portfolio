@@ -10,6 +10,9 @@
       { "protocol": "https", "hostname": "fbmdkppzlt8wjpjn.public.blob.vercel-storage.com", "pathname": "^/photography/.*$" }
     ]
   },
+  "redirects": [
+    { "source": "/RaMarWilsonResume_Oct2025.pdf", "destination": "/RaMarWilson-Resume.pdf", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/:path*" },
     { "source": "/2026", "destination": "/2026.html" },
