@@ -43,10 +43,11 @@ Names only — values live in Vercel (and `.env.local` for scripts, which is git
 
 ## Studio (`/studio`)
 
-A private page for adding photos, poems, No Clean Version settings, and experience entries straight to Blob — no code change or deploy. It’s not linked anywhere and is `noindex`.
+A private page for adding résumés, photos, poems, No Clean Version settings, and experience entries straight to Blob — no code change or deploy. It’s not linked anywhere and is `noindex`.
 
-- Sign-in is checked server-side and kept in an HttpOnly, `SameSite=Strict` signed cookie (12 hours). Every write checks method, same-origin, session, and `application/json`, and only touches `photography/`, `poetry/` or `experience/`.
+- Sign-in is checked server-side and kept in an HttpOnly, `SameSite=Strict` signed cookie (12 hours). Every write checks method, same-origin, session, and `application/json`, and only touches `photography/`, `poetry/`, `experience/` or the fixed résumé-specific Blob paths.
 - Photos: up to 25 MB, never overwrite an existing file. Location and camera metadata are removed in the browser before upload; HEIC is converted to JPEG where the browser can decode it (Safari). If a batch fails part-way, the files already uploaded are removed from the selection so a retry doesn’t collide.
+- Résumés: select a PDF (up to 2.5 MB and 20 pages), role, title, version month and placement, then confirm that its contents are public-ready. Studio validates and publishes it to the public Blob store under a content hash. Featured/current selection is recorded as immutable events; earlier versions remain in the archive. The legacy `/RaMarWilson-Resume.pdf` URL and `/resume/latest` always resolve to the currently featured PDF. Duplicate bytes are rejected; use Set featured for an existing version. The public catalogue has a static fallback.
 - Experience entries in `site.js` are the seed; a Studio entry with the same organization + role overrides one. Seed entries aren’t listed in Studio.
 - Studio refuses to run on preview deployments unless `STUDIO_ON_PREVIEW=1`: Vercel gives previews the same Blob token and password as production, so any branch’s code could otherwise write to the live site’s content.
 - Rate limits in the code are **per serverless instance** (best effort). The real ceiling is a Vercel Firewall rule, live since 2026-12-16: `POST /api/studio-login` is limited to 10 requests per IP per 10 minutes, answering 429 (which the login screen already explains). A normal sign-in is one request, and the app locks an IP after 5 wrong passwords first, so the rule only matters for distributed guessing.

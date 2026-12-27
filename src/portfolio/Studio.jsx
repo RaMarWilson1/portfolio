@@ -6,6 +6,7 @@ import PhotoPanel from "./studio/PhotoPanel";
 import PoemPanel from "./studio/PoemPanel";
 import SeriesPanel from "./studio/SeriesPanel";
 import ExperiencePanel from "./studio/ExperiencePanel";
+import ResumePanel from "./studio/ResumePanel";
 
 // Private admin page: photos, poems and experience, straight to Vercel Blob.
 // Access is a server-validated session (HttpOnly cookie) — the dashboard only
@@ -88,7 +89,7 @@ export default function Studio() {
         </div>
         {auth === "unlocked" && logoutError && <p role="alert" style={statusStyle("Failed")}>{logoutError}</p>}
         <p style={{ color: C.muted, fontSize: 14, lineHeight: 1.6, marginTop: 4, marginBottom: 30 }}>
-          Add photos, poems and experience from anywhere. They upload straight to storage and show up on the site on their own — no code, no deploy.
+          Add résumés, photos, poems and experience from anywhere. They upload straight to storage and show up on the site on their own — no code, no deploy.
         </p>
 
         {auth === "checking" && <p style={{ color: C.muted, fontSize: 13 }}>Checking session…</p>}
@@ -106,6 +107,7 @@ export default function Studio() {
 
         {auth === "unlocked" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <ResumePanel request={request} />
             <PhotoPanel request={request} verifySession={verifySession} />
             <PoemPanel request={request} />
             <SeriesPanel request={request} />
