@@ -12,7 +12,7 @@ export const NAV_ITEMS = [
   { label: "Newsletter", to: "/newsletter" },
   { label: "Photography", to: "/photography" },
   { label: "Poetry", to: "/poetry" },
-  { label: "Résumé", href: SITE.resume, variant: "rez", event: "resume_opened" },
+  { label: "Résumé", to: SITE.resumePage, variant: "rez", event: "resume_library_opened" },
   { label: "Contact", section: "contact", event: "contact_clicked" },
 ];
 

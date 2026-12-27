@@ -17,6 +17,7 @@ const Newsletter = lazy(() => import("./components/Newsletter"));
 const Photography = lazy(() => import("./components/Photography"));
 const Poetry = lazy(() => import("./components/Poetry"));
 const Wrapped2026 = lazy(() => import("./wrapped/2026/Page"));
+const Resumes = lazy(() => import("./portfolio/Resumes"));
 
 // While a page's code loads: the same night background, nothing that flashes.
 const Loading = () => <div style={{ minHeight: "100vh", background: "#070A18" }} aria-busy="true" />;
@@ -47,6 +48,7 @@ const App = () => {
               <Route path="/newsletter" element={<Sub><Newsletter /></Sub>} />
               <Route path="/photography" element={<Sub><Photography /></Sub>} />
               <Route path="/poetry" element={<Sub><Poetry /></Sub>} />
+              <Route path="/resume" element={<Sub><Resumes /></Sub>} />
               <Route path="/studio" element={<Studio />} />
               <Route path="*" element={<Sub><NotFound /></Sub>} />
             </Routes>
