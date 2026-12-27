@@ -75,7 +75,7 @@ export const ROUTES = {
   },
   "/resume": {
     title: "Résumé — Ra’Mar Wilson",
-    description: "Ra’Mar Wilson’s November 2026 résumés for full-stack software engineering, product engineering, founding engineering, and technical product management.",
+    description: "Ra’Mar Wilson’s latest November 2026 résumés and career archive, organized by engineering, product, and customer service roles.",
     image: "/og-image.jpg",
     imageAlt: "Ra’Mar Wilson",
   },
