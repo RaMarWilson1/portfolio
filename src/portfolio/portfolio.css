@@ -458,3 +458,34 @@ main.pf-state{min-height:100vh;box-sizing:border-box}
 /* keep controls on-screen when there's no room beside the photo */
 @media(max-width:1020px){.lb-prev{left:8px}.lb-next{right:8px}.lb-close{top:8px;right:8px}}
 @media(prefers-reduced-motion:reduce){.ph-img,.ph-over{transition:none}.ph-tile:hover .ph-img{transform:none}}
+
+/* Résumé library: a quiet, editorial, role-first extension of the portfolio. */
+.rw-resumes{min-height:80vh;padding:clamp(112px,13vw,164px) 0 clamp(72px,10vw,116px);
+  background:radial-gradient(ellipse at 15% 0%,rgba(111,160,245,.10),transparent 45%),var(--pf-night)}
+.rw-resumes .wrap{max-width:1060px}
+.rw-resume-header{max-width:750px;margin-bottom:36px}
+.rw-resume-kicker{color:var(--pf-gold)}
+.rw-resume-header h1{font-size:clamp(56px,9vw,105px);letter-spacing:-.075em;line-height:.98;margin:18px 0 22px;font-weight:800}
+.rw-resume-header p,.rw-resume-card p,.rw-resume-group>p{color:var(--pf-muted);font-size:16px;line-height:1.65;margin:0}
+.rw-resume-card{display:flex;flex-direction:column;justify-content:space-between;gap:30px;min-width:0;
+  padding:clamp(24px,4vw,36px);border:1px solid var(--pf-line);border-radius:20px;
+  background:linear-gradient(135deg,rgba(255,255,255,.035),transparent 55%),var(--pf-night-2)}
+.rw-resume-featured{position:relative;overflow:hidden;isolation:isolate;min-height:245px;border-color:rgba(242,184,92,.48);
+  background:radial-gradient(ellipse at 100% 0%,rgba(242,184,92,.14),transparent 55%),linear-gradient(120deg,#151b32,#0b1023);
+  box-shadow:0 18px 48px rgba(0,0,0,.25)}
+.rw-resume-meta{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;color:var(--pf-muted);font-size:10.5px;letter-spacing:.07em}
+.rw-resume-badge{color:var(--pf-gold);border:1px solid rgba(242,184,92,.36);border-radius:999px;padding:5px 9px}
+.rw-resume-card h2,.rw-resume-card h3{margin:20px 0 12px;line-height:1.12;letter-spacing:-.035em;font-weight:750}
+.rw-resume-card h2{font-size:clamp(34px,5.1vw,56px)}
+.rw-resume-card h3{font-size:clamp(24px,3vw,32px)}
+.rw-resume-card p{max-width:680px}
+.rw-resume-actions{display:flex;gap:10px;flex-wrap:wrap}
+.rw-resume-actions .visit{min-height:44px;justify-content:center}
+.rw-resume-group{margin-top:56px}
+.rw-resume-group-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--pf-line);padding-bottom:13px;margin-bottom:10px}
+.rw-resume-group-heading h2{font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.035em;margin:0;font-weight:750}
+.rw-resume-group-heading>span{color:var(--pf-muted);white-space:nowrap}
+.rw-resume-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:20px}
+.rw-resume-grid>.rw-resume-card:only-child{grid-column:1/-1}
+@media(max-width:640px){.rw-resume-grid{grid-template-columns:1fr;gap:12px}.rw-resume-group{margin-top:42px}.rw-resume-card{gap:24px;padding:22px}.rw-resume-actions{gap:8px}.rw-resume-actions .visit{flex:1;min-width:118px;padding:11px 12px}.rw-resume-group-heading>span{font-size:10px}}
+@media(prefers-reduced-motion:reduce){.rw-resume-actions .visit{transition:none;transform:none}}

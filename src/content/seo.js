@@ -73,6 +73,12 @@ export const ROUTES = {
     image: "/og/photography.jpg",
     imageAlt: "A photograph by Ra’Mar Wilson",
   },
+  "/resume": {
+    title: "Résumé — Ra’Mar Wilson",
+    description: "Ra’Mar Wilson’s November 2026 résumés for full-stack software engineering, product engineering, founding engineering, and technical product management.",
+    image: "/og-image.jpg",
+    imageAlt: "Ra’Mar Wilson",
+  },
   "/newsletter": {
     title: "Between Commits — Ra’Mar Wilson",
     description:

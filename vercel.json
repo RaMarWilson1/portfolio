@@ -11,11 +11,13 @@
     ]
   },
   "redirects": [
-    { "source": "/RaMarWilsonResume_Oct2025.pdf", "destination": "/RaMarWilson-Resume.pdf", "permanent": true }
+    { "source": "/RaMarWilsonResume_Oct2025.pdf", "destination": "/RaMarWilson-Resume.pdf", "permanent": true },
+    { "source": "/resumes", "destination": "/resume", "permanent": true }
   ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/:path*" },
     { "source": "/2026", "destination": "/2026.html" },
+    { "source": "/resume", "destination": "/resume.html" },
     { "source": "/newsletter", "destination": "/newsletter.html" },
     { "source": "/photography", "destination": "/photography.html" },
     { "source": "/poetry", "destination": "/poetry.html" },

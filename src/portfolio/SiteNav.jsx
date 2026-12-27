@@ -26,7 +26,7 @@ function NavItem({ item, pathname, activeSection, onNavigate, index }) {
   return (
     <Link
       to={item.section ? sectionLink(item.section) : item.to}
-      className={active ? "active" : undefined}
+      className={[item.variant === "rez" ? "rez" : "", active ? "active" : ""].filter(Boolean).join(" ") || undefined}
       aria-current={active ? (item.section ? "location" : "page") : undefined}
       onClick={onClick}
     >

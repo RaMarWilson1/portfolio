@@ -547,7 +547,7 @@ export default function Home() {
               <a className="visit alt" href={"mailto:" + S.email} onClick={trackClick("contact_clicked", { method: "email", location: "contact" })}>Email me</a>
               <a className="visit alt" href={S.linkedin} {...ext} onClick={trackClick("linkedin_opened", { location: "contact" })}>LinkedIn ↗</a>
               <a className="visit alt" href={S.github} {...ext} onClick={trackClick("github_opened", { location: "contact" })}>GitHub ↗</a>
-              <a className="visit alt" href={S.resume} {...ext} onClick={trackClick("resume_opened", { location: "contact" })}>Résumé ↗</a>
+              <Link className="visit alt" to={S.resumePage} onClick={trackClick("resume_library_opened", { location: "contact" })}>Résumé →</Link>
             </div>
           </div>
           <div className="signoff">Life. Code. <span>Everything between.</span></div>

@@ -15,6 +15,7 @@ export const SITE = {
 
   // --- links ---
   resume: "/RaMarWilson-Resume.pdf",
+  resumePage: "/resume",
   email: "ramarwilson1@gmail.com",
   github: "https://github.com/ramarwilson1",
   linkedin: "https://www.linkedin.com/in/ramarwilson1/",

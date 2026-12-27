@@ -24,7 +24,7 @@ export default function SiteFooter() {
             <a href={SITE.github} {...ext} onClick={trackClick("github_opened", { location: "footer" })}>GitHub</a>
             <a href={SITE.linkedin} {...ext} onClick={trackClick("linkedin_opened", { location: "footer" })}>LinkedIn</a>
             <a href={"mailto:" + SITE.email} onClick={trackClick("contact_clicked", { method: "email", location: "footer" })}>Email</a>
-            <a href={SITE.resume} {...ext} onClick={trackClick("resume_opened", { location: "footer" })}>Résumé</a>
+            <Link to={SITE.resumePage} onClick={trackClick("resume_library_opened", { location: "footer" })}>Résumé</Link>
           </div>
         </div>
         <p className="sf-fine">
