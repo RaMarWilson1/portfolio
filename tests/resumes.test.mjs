@@ -10,7 +10,10 @@ const all = [FEATURED_RESUME, ...RESUME_GROUPS.flatMap((group) => group.resumes)
 test("November résumé library features full-stack first at stable legacy URL", () => {
   assert.equal(RESUME_RELEASE, "November 2026");
   assert.equal(FEATURED_RESUME.id, "full-stack");
-  assert.equal(FEATURED_RESUME.href, SITE.resume);
+  assert.equal(SITE.resume, "/RaMarWilson-Resume.pdf");
+  assert.equal(FEATURED_RESUME.href, "/resumes/ramar-wilson-full-stack-nov-2026.pdf");
+  const config = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  assert.ok(config.redirects.some((r) => r.source === SITE.resume && r.destination === "/api/resumes?latest=1" && !r.permanent));
   assert.equal(NAV_ITEMS.find((item) => item.label === "Résumé").to, SITE.resumePage);
   assert.deepEqual(RESUME_GROUPS.map((group) => group.title), ["Engineering", "Product Management"]);
   assert.equal(all.length, 4);

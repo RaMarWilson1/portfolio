@@ -12,7 +12,9 @@
   },
   "redirects": [
     { "source": "/RaMarWilsonResume_Oct2025.pdf", "destination": "/RaMarWilson-Resume.pdf", "permanent": true },
-    { "source": "/resumes", "destination": "/resume", "permanent": true }
+    { "source": "/resumes", "destination": "/resume", "permanent": true },
+    { "source": "/RaMarWilson-Resume.pdf", "destination": "/api/resumes?latest=1", "permanent": false },
+    { "source": "/resume/latest", "destination": "/api/resumes?latest=1", "permanent": false }
   ],
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/:path*" },
